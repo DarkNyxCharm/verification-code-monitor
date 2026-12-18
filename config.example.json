@@ -1,0 +1,10 @@
+{
+  "admin_token": "CHANGE_ME_管理令牌",
+  "login_user": "admin",
+  "login_pass": "CHANGE_ME_登录密码",
+  "pc_token": "",
+  "relay_token": "CHANGE_ME_推送令牌",
+  "host": "127.0.0.1",
+  "port": 8000,
+  "session_ttl": 43200
+}

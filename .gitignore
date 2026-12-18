@@ -1,0 +1,7 @@
+# 运行时数据与本地配置，绝不提交
+config.json
+data/
+*.db
+__pycache__/
+*.py[cod]
+.DS_Store

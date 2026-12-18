@@ -1,0 +1,2071 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store,no-cache,must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<title>验证码监控台 · v6</title>
+
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{height:100%;background:#e9eef7;overflow:hidden}
+/* 背景只由 <img class="paper"> 一层承担：原来这里又挂了一张同样的 /bg，
+   而 .paper 覆盖全屏把它完全挡住，等于每次载入白下载、白解码一张大图。 */
+html::before{content:none}
+html::after{content:none}
+body{height:100%;margin:0;overflow:hidden;background:transparent;color:#0b1220;text-shadow:none;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+ --glass:rgba(255,255,255,.26);--glass-line:rgba(255,255,255,.52);--glass-shadow:0 22px 52px rgba(12,22,45,.22)}
+.wrap{position:fixed;left:0;right:0;top:0;bottom:0;max-width:660px;margin:0 auto;padding:16px 12px 90px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;z-index:1;scrollbar-width:none;-ms-overflow-style:none}
+.wrap::-webkit-scrollbar{width:0;height:0;display:none}
+html,body{scrollbar-width:none;-ms-overflow-style:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{width:0;height:0;display:none}
+.glass{background:linear-gradient(155deg,rgba(255,255,255,.34),rgba(255,255,255,.10));border:1px solid rgba(255,255,255,.55);border-radius:22px;
+ -webkit-backdrop-filter:blur(11px) saturate(210%) brightness(1.10);backdrop-filter:blur(11px) saturate(210%) brightness(1.10);
+ box-shadow:var(--glass-shadow),inset 0 1px 0 rgba(255,255,255,.96),inset 0 -1px 0 rgba(255,255,255,.34),inset 0 0 34px rgba(255,255,255,.16)}
+.card{background:linear-gradient(155deg,rgba(255,255,255,.34),rgba(255,255,255,.10));border:1px solid rgba(255,255,255,.55);border-radius:20px;padding:20px;
+ -webkit-backdrop-filter:blur(11px) saturate(210%) brightness(1.10);backdrop-filter:blur(11px) saturate(210%) brightness(1.10);
+ box-shadow:var(--glass-shadow),inset 0 1px 0 rgba(255,255,255,.96),inset 0 -1px 0 rgba(255,255,255,.34),inset 0 0 34px rgba(255,255,255,.16)}
+.hd{position:relative;overflow:hidden;color:#fff;border-radius:22px;padding:22px 20px;margin-bottom:14px;
+ background:linear-gradient(135deg,rgba(34,44,58,.86),rgba(96,108,124,.62));
+ border:1px solid rgba(255,255,255,.62);
+ -webkit-backdrop-filter:blur(12px) saturate(210%);backdrop-filter:blur(12px) saturate(210%);
+ box-shadow:0 16px 38px rgba(12,20,32,.30),inset 0 1px 0 rgba(255,255,255,.60),inset 0 -1px 0 rgba(255,255,255,.22)}
+.hd::after{content:"";position:absolute;inset:-40% -10% auto -10%;height:90%;
+ background:radial-gradient(60% 100% at 30% 0%,rgba(255,255,255,.45),rgba(255,255,255,0) 70%);
+ transform:rotate(-8deg);pointer-events:none}
+.hd h1{margin:0;font-size:21px;font-weight:600;line-height:1.4}
+.hd p{margin:8px 0 0;font-size:13px;opacity:.92}
+.hd .meta{margin-top:12px;font-size:12px;opacity:.85}
+.q{padding:16px 0;border-bottom:1px dashed rgba(120,140,175,.28)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;font-size:15.5px;margin-bottom:10px;line-height:1.5}
+.num{color:#2a3646;margin-right:6px}
+.req{color:#4a5566;margin-left:3px}
+.opt{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border:1px solid rgba(255,255,255,.55);border-radius:14px;margin-bottom:8px;cursor:pointer;transition:.18s;background:rgba(255,255,255,.24)}
+/* 按压效果已取消：.opt 按下不再变亮 */
+.opt.on{border-color:rgba(20,32,46,.45);background:rgba(255,255,255,.72);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 4px 14px rgba(12,20,32,.10)}
+.opt input{appearance:none;-webkit-appearance:none;width:18px;height:18px;border:1.5px solid rgba(120,140,175,.55);border-radius:50%;flex:0 0 auto;margin:3px 0 0;position:relative;background:rgba(255,255,255,.5)}
+.opt.cb input{border-radius:5px}
+.opt input:checked{border-color:#2a3646;background:#2a3646}
+.opt input:checked:after{content:"";position:absolute;left:4px;top:4px;width:8px;height:8px;background:#fff;border-radius:50%}
+.opt.cb input:checked:after{left:4.5px;top:1px;width:5px;height:9px;border-radius:0;background:transparent;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(40deg)}
+.opt span{flex:1;font-size:14.5px}
+.txt,.area{width:100%;border:1px solid rgba(255,255,255,.62);border-radius:14px;padding:11px 12px;font:inherit;font-size:14.5px;outline:none;
+ background:rgba(255,255,255,.30);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+.txt:focus,.area:focus{border-color:rgba(20,32,46,.5);box-shadow:0 0 0 4px rgba(12,20,32,.10),inset 0 1px 0 rgba(255,255,255,.6)}
+.area{min-height:92px;resize:vertical}
+.stars{display:flex;gap:6px}
+.star{flex:1;text-align:center;border:1px solid rgba(255,255,255,.55);border-radius:14px;padding:9px 0;font-size:14px;color:inherit;cursor:pointer;background:rgba(255,255,255,.24)}
+.star.on{border-color:rgba(20,32,46,.35);background:rgba(255,255,255,.82);color:#101a26;font-weight:600;box-shadow:0 4px 14px rgba(12,20,32,.10)}
+.phonebox{display:flex;gap:8px}
+.phonebox input{flex:1}
+.btn{border:0;border-radius:14px;padding:11px 16px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:.18s}
+.btn.primary{background:linear-gradient(162deg,rgba(255,255,255,.92),rgba(255,255,255,.62));color:#101a26;border:1px solid rgba(255,255,255,.85);box-shadow:0 10px 24px -16px rgba(8,14,24,.45),inset 0 1px 0 #fff}
+.btn.primary:disabled{background:rgba(160,170,185,.4);box-shadow:none;cursor:not-allowed}
+.btn.ghost{background:rgba(255,255,255,.30);color:#101a26;border:1px solid rgba(255,255,255,.6);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.btn.ghost:disabled{color:#98a7c4;background:rgba(255,255,255,.2)}
+.fill{width:100%;padding:14px;font-size:16px;border-radius:16px;margin-top:6px}
+.fill:not(:disabled){box-shadow:0 10px 26px -18px rgba(8,14,24,.45),inset 0 1px 0 rgba(255,255,255,.5)}
+.foot{width:-moz-fit-content;width:fit-content;margin:16px auto 0;text-align:center;color:inherit;font-size:12px;padding:9px 16px;border-radius:14px;background:rgba(255,255,255,.34);border:1px solid rgba(255,255,255,.55);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);box-shadow:0 6px 16px rgba(12,22,45,.12),inset 0 1px 0 rgba(255,255,255,.8)}
+.foot a{color:inherit;opacity:.9;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.55);padding-bottom:1px}
+.sect{background:linear-gradient(155deg,rgba(255,255,255,.34),rgba(255,255,255,.10));border:1px solid rgba(255,255,255,.55);border-radius:20px;padding:18px 16px;margin-top:14px;
+ -webkit-backdrop-filter:blur(11px) saturate(210%) brightness(1.10);backdrop-filter:blur(11px) saturate(210%) brightness(1.10);
+ box-shadow:var(--glass-shadow),inset 0 1px 0 rgba(255,255,255,.96),inset 0 -1px 0 rgba(255,255,255,.34),inset 0 0 34px rgba(255,255,255,.16)}
+.smsrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.hintline{font-size:12.5px;color:inherit;margin-top:8px}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:rgba(28,38,58,.72);color:#fff;padding:11px 18px;border-radius:16px;font-size:14px;max-width:84%;z-index:20;display:none;line-height:1.5;
+ border:1px solid rgba(255,255,255,.26);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:0 14px 34px rgba(10,20,40,.28)}
+.ok{color:#1f8f4e}.err{color:#d93a3f}
+.modal{position:fixed;inset:0;background:rgba(15,22,36,.36);display:flex;align-items:center;justify-content:center;padding:24px;z-index:30;
+ -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.modal .card{max-width:360px;text-align:center}
+.modal h3{margin:0 0 8px;font-size:18px}
+.modal p{margin:0;color:#4a5a75;font-size:14px}
+.sum{margin-bottom:18px}
+.sum h2{font-size:16px;margin:0 0 10px}
+.bar{height:20px;background:rgba(255,255,255,.38);border-radius:10px;overflow:hidden;margin:3px 0 10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#39465a,#8b98aa);box-shadow:0 0 12px rgba(12,20,32,.25)}
+.brow{margin-bottom:12px}
+.blabel{display:flex;justify-content:space-between;font-size:13.5px;color:inherit}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid rgba(120,140,175,.22);padding:8px 6px;text-align:left;word-break:break-all}
+th{color:inherit;font-weight:600;background:rgba(255,255,255,.34)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.kpi{display:flex;gap:10px;flex-wrap:wrap}
+.kpi div{flex:1;min-width:110px;border-radius:18px;padding:14px;background:linear-gradient(155deg,rgba(255,255,255,.36),rgba(255,255,255,.12));border:1px solid rgba(255,255,255,.55);
+ -webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:0 8px 22px rgba(12,22,45,.14),inset 0 1px 0 rgba(255,255,255,.72)}
+.kpi b{display:block;font-size:22px;color:#1a2432}
+.kpi span{font-size:12px;color:inherit}
+/* ===== 字色跟随壁纸：按卡片背后真实亮度分三档（深字 / 白字 / 中间垫底） ===== */
+.on-light,.on-light *{color:#08131f!important;
+ text-shadow:none!important}
+.on-light{background:transparent!important;border-color:transparent!important}
+.on-light .copy,.on-light .act,.on-light .chan,.on-light .c{color:#14264a!important}
+.on-light .chan.on,.on-light .c.on{color:#101a26!important}
+.on-light .foot a{color:#152c58!important}
+.on-dark,.on-dark *{color:#f7fbff!important;
+ text-shadow:none!important}
+.on-dark{background:transparent!important;border-color:transparent!important}
+.on-dark .copy,.on-dark .act,.on-dark .chan,.on-dark .c{color:#12233f!important;text-shadow:none!important;
+ background:rgba(255,255,255,.80)!important;border-color:rgba(255,255,255,.86)!important}
+.on-dark .chan.on,.on-dark .c.on{color:#12233f!important;background:rgba(255,255,255,.86)!important;border-color:rgba(255,255,255,.9)!important}
+.on-dark .foot a{color:#e8f2ff!important}
+.on-mid{background:rgba(255,255,255,.46)!important}
+.on-mid,.on-mid *{color:#0b1728!important;text-shadow:none!important}
+.on-mid .copy,.on-mid .act,.on-mid .chan,.on-mid .c{color:#14264a!important}
+/* 采样失败（图被污染/无 canvas）时的保险：垫浅底 + 深字，宁可弱化玻璃也不让字看不清 */
+body.lg-failsafe .hd,body.lg-failsafe .codebox,body.lg-failsafe .state,
+body.lg-failsafe .actbar,body.lg-failsafe .sms{background:rgba(255,255,255,.62)!important}
+body.lg-failsafe .hd,body.lg-failsafe .hd h1,body.lg-failsafe .hd p,body.lg-failsafe .codebox,
+body.lg-failsafe .codebox .code,body.lg-failsafe .state,body.lg-failsafe .sms,
+body.lg-failsafe .sms .body,body.lg-failsafe .sms .who,body.lg-failsafe .actmsg,
+body.lg-failsafe .foot{color:#0b1728!important;text-shadow:none!important}
+
+/* ---------- 机甲开机遮罩 ----------
+   钢灰底 + 碳纤维斜纹 + 网格，面板是切角铁板，四角括号与琥珀色标；
+   四道工序逐条亮起（连接服务器 → 配置 → 验证码 → 背景图），
+   全部完成后整块淡出，页面一次性显现。全程没有蓝色、没有彩色泛光。 */
+#boot{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;
+ color:#e6ecf2;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Cascadia Mono",monospace;
+ background:repeating-linear-gradient(45deg,rgba(255,255,255,.022) 0 2px,transparent 2px 7px),
+            radial-gradient(100% 80% at 50% 0%,#252d36 0%,#151a20 52%,#080a0d 100%);
+ opacity:1;visibility:visible;transition:opacity .38s ease,visibility .38s;overflow:hidden}
+#boot::before{content:"";position:absolute;inset:0;pointer-events:none;
+ background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),
+                  linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+ background-size:40px 40px,40px 40px;
+ -webkit-mask-image:radial-gradient(62% 56% at 50% 50%,#000,transparent 82%);
+ mask-image:radial-gradient(62% 56% at 50% 50%,#000,transparent 82%)}
+#boot::after{content:"";position:absolute;left:0;right:0;top:0;height:26%;pointer-events:none;
+ background:linear-gradient(180deg,transparent,rgba(255,255,255,.07),transparent);
+ animation:mkScan 3.2s cubic-bezier(.45,0,.2,1) infinite}
+@keyframes mkScan{0%{transform:translateY(-90%)}100%{transform:translateY(430%)}}
+#boot.out{opacity:0;visibility:hidden;pointer-events:none}
+
+.mk{--am:#c79a5b;position:relative;width:min(430px,88vw);padding:20px 22px 16px;
+ background:linear-gradient(180deg,rgba(41,49,59,.95),rgba(12,16,20,.95));
+ border:1px solid #46525f;
+ clip-path:polygon(22px 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%,0 22px);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 44px 96px -44px #000,0 0 0 1px rgba(0,0,0,.55)}
+.mk .br{position:absolute;width:15px;height:15px;border:2px solid var(--am);opacity:.9;pointer-events:none}
+.mk .br.tl{left:5px;top:5px;border-right:0;border-bottom:0}
+.mk .br.tr{right:5px;top:5px;border-left:0;border-bottom:0}
+.mk .br.bl{left:5px;bottom:5px;border-right:0;border-top:0}
+.mk .br.br2{right:5px;bottom:5px;border-left:0;border-top:0}
+.mk .top{display:flex;justify-content:space-between;align-items:center;padding:2px 2px 10px;
+ border-bottom:1px solid rgba(255,255,255,.09);font-size:10px;letter-spacing:.18em;color:rgba(230,236,242,.5)}
+.mk .top b{color:var(--am);font-weight:600;letter-spacing:.22em}
+.mk .top .pill{display:inline-flex;align-items:center;gap:6px;color:rgba(230,236,242,.72)}
+.mk .top .pill s{text-decoration:none;width:6px;height:6px;border-radius:50%;background:var(--am);
+ box-shadow:0 0 0 1px rgba(0,0,0,.4);animation:mkBlink 1.4s ease-in-out infinite}
+@keyframes mkBlink{0%,100%{opacity:.35}50%{opacity:1}}
+
+.mk .rct{position:relative;width:96px;height:96px;margin:16px auto 14px}
+.mk .rct::before{content:"";position:absolute;inset:-16px;pointer-events:none;
+ background:linear-gradient(rgba(255,255,255,.16),rgba(255,255,255,.16)) center/1px 100% no-repeat,
+            linear-gradient(rgba(255,255,255,.16),rgba(255,255,255,.16)) center/100% 1px no-repeat}
+.mk .rct i{position:absolute;inset:0;border:1px solid rgba(255,255,255,.18);border-radius:50%}
+.mk .rct i:nth-child(2){inset:13px;border-color:rgba(199,154,91,.52)}
+.mk .rct u{position:absolute;inset:-13px;border:1px dashed rgba(255,255,255,.14);border-radius:50%;animation:mkSpin 14s linear infinite}
+.mk .rct s{position:absolute;inset:33px;border:1px solid rgba(255,255,255,.40);border-radius:50%}
+.mk .rct o{position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-7px 0 0 -7px;background:var(--am);
+ transform:rotate(45deg);box-shadow:0 0 0 1px rgba(0,0,0,.35),0 0 16px rgba(199,154,91,.28);
+ animation:mkCore 1.8s ease-in-out infinite}
+@keyframes mkSpin{to{transform:rotate(360deg)}}
+@keyframes mkCore{0%,100%{transform:rotate(45deg) scale(.82);opacity:.6}50%{transform:rotate(45deg) scale(1);opacity:1}}
+
+.mk .ttl{margin:0 0 12px;font-size:13.5px;letter-spacing:.22em;color:#fff;text-align:center}
+.mk .ttl span{color:rgba(230,236,242,.45);letter-spacing:.1em;font-size:10px;display:block;margin-top:5px}
+
+.mk .steps{padding:2px 0 2px}
+.stp{display:flex;align-items:center;gap:9px;padding:6.5px 0;opacity:0;transform:translateY(7px);
+ transition:none}
+.stp.on{opacity:1;transform:none}
+.stp em{font-style:normal;font-size:10px;letter-spacing:.08em;color:rgba(230,236,242,.35);width:16px;flex:0 0 auto}
+.stp b{flex:0 0 auto;width:34px;height:1px;background:rgba(255,255,255,.18);position:relative}
+.stp b::after{content:"";position:absolute;right:0;top:-2px;width:4px;height:4px;background:rgba(255,255,255,.35);transform:rotate(45deg)}
+.stp span{flex:1 1 auto;font-size:12.5px;letter-spacing:.06em;color:rgba(230,236,242,.62)}
+.stp i{flex:0 0 auto;font-style:normal;font-size:10.5px;letter-spacing:.12em;color:rgba(230,236,242,.38)}
+.stp.run span,.stp.run i{color:#fff}
+.stp.run i{color:var(--am);animation:mkBlink 1.2s ease-in-out infinite}
+.stp.ok i{color:rgba(230,236,242,.7);animation:none}
+.stp.ok span{color:#fff}
+.stp.ok b::after{background:var(--am)}
+
+.mk .seg{display:flex;gap:3px;margin:15px 0 8px}
+.mk .seg b{flex:1 1 auto;height:4px;background:rgba(255,255,255,.10);transition:none}
+.mk .seg b.on{background:var(--am);box-shadow:0 0 7px rgba(199,154,91,.45)}
+.mk .ft{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.14em;color:rgba(230,236,242,.42)}
+@media (max-width:420px){
+ .mk{padding:16px 16px 13px}
+ .mk .rct{width:76px;height:76px;margin:12px auto 10px}
+ .stp{padding:5px 0}
+}
+@media (prefers-reduced-motion:reduce){
+ #boot::after,.mk .rct i,.mk .rct o,.mk .top .pill s,.stp.run i{animation:none}
+}
+
+.paper{position:fixed;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:-1}
+#lg{position:fixed;left:0;top:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none}
+/* 玻璃由 WebGL 画在 #lg 上。此时任何元素若还留着 CSS backdrop-filter，
+   合成器每帧都要重新读一遍底下这张实时画布再做高斯模糊 —— 这是滚动掉帧的头号原因。
+   开玻璃后统一关掉，视觉上完全一样（模糊已经由着色器做过）。 */
+body.gl-on .hd,body.gl-on .codebox,body.gl-on .state,body.gl-on .act,body.gl-on .copy,
+body.gl-on .pccard,body.gl-on .pact,body.gl-on .chan,body.gl-on .foot,body.gl-on .kpi>div,
+body.gl-on .sms{
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* 列表项做重排隔离：一条短信变高不再牵动整页排版 */
+.sms{contain:layout style}
+#list{contain:layout style}
+body.gl-on .hd,body.gl-on .codebox,body.gl-on .state,body.gl-on .actbar,body.gl-on .sms{background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.gl-on .codebox::after,body.gl-on .hd::after{display:none}
+body.gl-on .hd,body.gl-on .hd h1,body.gl-on .hd p,
+body.gl-on .codebox,body.gl-on .codebox .code,body.gl-on .codebox .lbl,body.gl-on .codebox .meta,
+body.gl-on .state,body.gl-on .state #cnt,body.gl-on .state .chan,
+body.gl-on .actbar,body.gl-on .actmsg,
+body.gl-on .sms,body.gl-on .sms .top,body.gl-on .sms .who,body.gl-on .sms .time,body.gl-on .sms .body,
+body.gl-on .foot{color:#0b1728;text-shadow:none}
+body.gl-on .hd h1{color:#0b1728}
+body.gl-on .hd p{color:#26313f}
+body.gl-on .codebox .lbl,body.gl-on .codebox .meta{color:#2b3441}
+body.gl-on .copy,body.gl-on .act{color:#101a26;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.66);box-shadow:none}
+body.gl-on .sms{border-left:0}
+body.gl-on .actmsg{flex-basis:100%;min-width:0}
+body.gl-on .chan{color:#13243d;background:rgba(255,255,255,.52)}
+body.gl-on .chan.on{color:#101a26;background:rgba(255,255,255,.72)}
+body.gl-on .foot a{color:#101a26}
+/* ---- WebGL 不可用时的兜底：不透明浅卡 + 深色字，保证任何浏览器都能读 ---- */
+body:not(.gl-on) .hd{color:#0b1728;background:linear-gradient(155deg,rgba(255,255,255,.76),rgba(255,255,255,.50));border:1px solid rgba(255,255,255,.72)}
+body:not(.gl-on) .hd h1{color:#0b1728}
+body:not(.gl-on) .hd p{color:#26313f}
+body:not(.gl-on) .codebox{color:#0b1b3a;background:linear-gradient(155deg,rgba(255,255,255,.76),rgba(255,255,255,.52));border:1px solid rgba(255,255,255,.74);box-shadow:0 12px 30px rgba(12,22,45,.14)}
+body:not(.gl-on) .codebox::after{display:none}
+body:not(.gl-on) .codebox .code{color:#0b1b3a}
+body:not(.gl-on) .codebox .lbl,body:not(.gl-on) .codebox .meta{color:#33465f;opacity:1}
+body:not(.gl-on) .copy{color:#101a26;background:rgba(255,255,255,.55);border-color:rgba(16,26,38,.18);box-shadow:none}
+body:not(.gl-on) .state{color:#12233f;background:rgba(255,255,255,.68)}
+body:not(.gl-on) .state #cnt{color:#12233f}
+body:not(.gl-on) .chan{color:#13243d;background:rgba(255,255,255,.58)}
+body:not(.gl-on) .act{color:#101a26;background:rgba(255,255,255,.62);border-color:rgba(255,255,255,.78);box-shadow:none}
+body:not(.gl-on) .actmsg{color:#12233f;flex-basis:100%}
+body:not(.gl-on) .sms{color:#0b1b3a;background:linear-gradient(155deg,rgba(255,255,255,.72),rgba(255,255,255,.46));border:1px solid rgba(255,255,255,.7)}
+body:not(.gl-on) .foot{color:#12233f;background:rgba(255,255,255,.66)}
+/* ---- 窄屏防溢出：内容再长也不许出卡片 ---- */
+.state,.actbar,.sms,.hd,.codebox{min-width:0;max-width:100%}
+.state>* ,.actbar>*{min-width:0}
+.chans{flex:1 1 auto;max-width:100%}
+.chan{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sms .top{flex-wrap:wrap;gap:2px 10px}
+.sms .who{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sms .time{flex:none;margin-left:auto}
+.sms .body{overflow-wrap:anywhere;word-break:break-word}
+.actmsg{min-width:0;overflow-wrap:anywhere}
+.codebox .meta{overflow-wrap:anywhere}
+@media (max-width:450px){
+ .state{gap:6px;padding:7px 11px;font-size:11.5px}
+ .chan{padding:5px 8px;font-size:11px}
+ .act{padding:8px 11px;font-size:12.5px}
+ .copy{padding:7px 10px;font-size:12px}
+ .sms{padding:12px 14px}
+ .sms .body{font-size:13.5px}
+ .hd{padding:18px 16px}
+ .hd h1{font-size:19px}
+}
+
+/* ================== UI v3：双栏 / 字色 / 密度 ==================
+   截图里的三个病根：
+   1) 12~14px 小字压在亮壁纸的折射层上，还带四向白色光晕 —— 越描越糊；
+   2) .actbar 通栏玻璃 + .actmsg 强制 flex-basis:100%，撑出一条看着像空按钮的胶囊；
+   3) 660px 单栏放在 1783px 桌面上，两侧全空，卡片之间没有层次。
+   ============================================================= */
+
+/* ---- 1. 去掉光晕：亮壁纸上白描边只会把字糊成一团，改用实色 + 字重 ---- */
+.on-light,.on-light *{text-shadow:none!important}
+.on-dark,.on-dark *{text-shadow:none!important}
+body.gl-on .hd h1,body.gl-on .hd p,
+body.gl-on .codebox .code,body.gl-on .codebox .lbl,body.gl-on .codebox .meta,
+body.gl-on .state,body.gl-on .state #stateTxt,
+body.gl-on .actmsg,body.gl-on .sms .top,body.gl-on .sms .who,
+body.gl-on .sms .time,body.gl-on .sms .body,
+body.gl-on .foot{text-shadow:none}
+
+/* ---- 2. 骨架：≥960px 双栏（左：验证码+通道+电脑，右：短信流） ---- */
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+.col-a,.col-b{min-width:0}
+.hd{display:flex;align-items:flex-start;gap:16px}
+.hdmain{flex:1;min-width:0}
+.hd h1{font-size:20px;letter-spacing:.2px}
+.hd p{margin:7px 0 0;font-size:12.5px;opacity:.78;line-height:1.55}
+.hdright{flex:none;padding-top:3px;font-size:12px;opacity:.7;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* 状态条：允许换行，通道胶囊不再把右边挤掉 */
+.state{flex-wrap:wrap;row-gap:6px;padding:9px 14px}
+.state #stateTxt{font-weight:600;font-size:12.5px}
+
+/* 动作条：按钮和提示回到同一行；actmsg 为空时不占宽（原来 100% 撑出一条空胶囊） */
+.actbar{flex-wrap:wrap;row-gap:6px;align-items:center}
+body.gl-on .actmsg,body:not(.gl-on) .actmsg,.actmsg{
+ flex:0 1 auto!important;flex-basis:auto!important;min-width:0;max-width:100%;
+ font-size:12px;opacity:.72;line-height:1.5}
+/* 空提示不占位；有内容时才变成一颗小胶囊，免得字直接落在壁纸上 */
+.actmsg:empty{display:none}
+.actmsg:not(:empty){opacity:1;padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.55);
+ color:#13243d;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+
+/* 主按钮：不再是高饱和色块——体积交给白玻璃，字是深墨 */
+body.gl-on .act,body:not(.gl-on) .act{
+ background:linear-gradient(162deg,rgba(255,255,255,.82),rgba(255,255,255,.52))!important;color:#101a26!important;
+ border:1px solid rgba(255,255,255,.9)!important;border-radius:12px;padding:10px 18px;
+ font-size:13.5px;font-weight:600;
+ box-shadow:0 10px 24px -16px rgba(8,14,24,.45),inset 0 1px 0 #fff!important}
+/* 按压效果已取消：.act 按下不再缩放 */
+body.gl-on .copy{background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.82);
+ color:#101a26;border-radius:11px;padding:8px 13px}
+
+/* 电脑卡：动作按钮排 3 列网格，比 flex-wrap 的参差排整齐 */
+.pcrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pact{padding:9px 4px;text-align:center;font-size:12.5px}
+#pcRcBtn{grid-column:1/-1;margin-top:4px;border-radius:12px;font-size:13px;padding:10px 0;
+ background:rgba(255,255,255,.72)!important;border:1px solid rgba(255,255,255,.86)!important;color:#101a26!important;
+ box-shadow:inset 0 1px 0 #fff,0 6px 16px -12px rgba(8,14,24,.42)!important}
+body.gl-on .pact.arm{background:#1a2330!important;color:#fff!important;border-color:rgba(255,255,255,.4)!important}
+.pcstat{font-size:12px;opacity:.74;line-height:1.65}
+.pchd{font-size:13.5px}
+.pchd .pcs{font-size:11.5px;opacity:.72}
+
+/* 右栏小标题：和 .chan 同一套胶囊语言，不落在没有玻璃的裸壁纸上 */
+.listhd{display:flex;align-items:center;gap:10px;width:fit-content;margin:0 0 10px;padding:5px 12px;
+ border-radius:999px;font-size:12px;background:rgba(255,255,255,.58);color:#13243d;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.82),0 6px 16px rgba(12,22,45,.10)}
+.listhd .lt{font-weight:700;letter-spacing:.3px}
+.listhd .lh{font-size:11px;opacity:.55}
+
+/* ---- 3. 短信卡：正文优先，号码/时间降级；带验证码的加左侧色条 + 号码标签 ---- */
+.sms{padding:13px 16px 14px;margin-bottom:10px;border-radius:16px}
+.sms .top{margin-bottom:3px;font-size:12px;line-height:1.5}
+.sms .who{font-size:12.5px;font-weight:600;letter-spacing:.2px}
+.sms .time{flex:none;margin-left:0;font-size:11.5px;opacity:.52;font-variant-numeric:tabular-nums}
+.sms .body{font-size:14px;line-height:1.62;margin-top:6px}
+.sms .tag{flex:none;margin-left:auto;margin-right:8px;font:600 11.5px/1 Menlo,Consolas,monospace;
+ letter-spacing:.5px;padding:3px 7px;border-radius:7px;
+ background:rgba(255,255,255,.62);color:#101a26!important;border:1px solid rgba(255,255,255,.9)}
+/* 有验证码的卡靠更亮的白边区分，不再画蓝色竖条 */
+.on-dark .tag{background:rgba(255,255,255,.88);border-color:rgba(255,255,255,.9)}
+
+/* ---- 4. 断点 ---- */
+@media (min-width:560px){.hd{padding:20px 22px}}
+@media (min-width:960px){
+ .wrap{max-width:1180px;padding:22px 24px 40px}
+ /* 左右两栏等宽：原来左 408 / 右 1fr，宽屏下右侧被拉得很长，两栏观感不齐 */
+ .cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .foot{margin-top:18px}
+}
+@media (max-width:559px){
+ .pcrow{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hd{padding:17px 18px}
+ .hd h1{font-size:19px}
+}
+
+/* ---- 5. 宽度守卫：卡片一律不许越过 wrap ----
+   这些卡片的宽度原本是 width:100%，而它们自身还有左右内边距和 1px 描边。
+   在 content-box 语义下 100% 只算内容区，整块比 wrap 宽出三十多像素，
+   越过 wrap 的 overflow-x:hidden 后右侧被裁掉，右圆角看上去就成了直角。
+   改成 width:auto（块级自动填满内容区，padding/border 自己扣掉），永不溢出。 */
+.wrap{width:auto!important;box-sizing:border-box;padding:16px 14px 90px!important}
+@media (min-width:560px){.wrap{padding:18px 18px 90px!important}}
+@media (min-width:960px){.wrap{padding:22px 24px 40px!important}}
+.wrap>*,.cols,.col-a,.col-b{max-width:100%;min-width:0;box-sizing:border-box}
+.hd,.codebox,.state,.actbar,.pccard,.foot,#list,.sms,.cols{width:auto;max-width:100%;box-sizing:border-box}
+
+/* ---- 6. 玻璃背板锁边：这才是"获取手机短信"那一行圆角异常的真正来源 ----
+   实测 .actbar 的 border-radius 是 0，它的玻璃背板是一整条通栏矩形，
+   右端因此是直角，并一直顶到屏幕边，看起来就像圆角被啃掉了一块。
+   给这些容器补上圆角 + overflow:hidden，让背景层被自身圆角裁掉；
+   .actbar 再收缩成 fit-content，动作条变成一粒包住按钮的胶囊，右侧不再拖出长条。 */
+.hd,.codebox,.state,.pccard,.foot,.sms,.listhd{position:relative}
+.hd,.codebox,.state,.pccard,.sms{overflow:hidden}
+.actbar{position:relative;border-radius:999px;overflow:hidden;padding:6px 8px;
+ width:fit-content!important;max-width:100%}
+@media (max-width:520px){
+ .actmsg{flex:0 1 auto!important;flex-basis:auto!important;margin:8px 0 0!important}
+ .actbar .act{flex:0 1 auto}
+}
+
+.codebox{position:relative;overflow:hidden;color:#fff;border-radius:22px;padding:22px 20px;margin-bottom:14px;
+ background:linear-gradient(135deg,rgba(20,28,45,.62),rgba(32,44,68,.48));
+ border:1px solid rgba(255,255,255,.28);
+ -webkit-backdrop-filter:blur(13px) saturate(180%);backdrop-filter:blur(13px) saturate(180%);
+ box-shadow:0 16px 40px rgba(10,18,35,.32),inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(255,255,255,.12)}
+.codebox::after{content:"";position:absolute;inset:-46% -12% auto -12%;height:92%;pointer-events:none;
+ background:radial-gradient(62% 100% at 28% 0%,rgba(255,255,255,.34),rgba(255,255,255,0) 68%);transform:rotate(-6deg)}
+.codebox .lbl{font-size:12.5px;opacity:.68;letter-spacing:.5px}
+.codebox .code{font-size:34px;font-weight:700;letter-spacing:4px;margin:6px 0 10px;font-family:Menlo,Consolas,monospace;text-shadow:none}
+.codebox .meta{font-size:12.5px;opacity:.72}
+.codebox .row{display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;z-index:1}
+.copy{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);color:#fff;border-radius:12px;padding:8px 14px;font-size:13px;cursor:pointer;
+ -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.5);transition:.18s}
+/* 按压效果已取消：.copy 按下不再缩放、不再变亮 */
+.sms{background:linear-gradient(155deg,rgba(255,255,255,.07),rgba(255,255,255,.01));border:1px solid rgba(255,255,255,.55);border-radius:18px;padding:14px 16px;margin-bottom:10px;
+ -webkit-backdrop-filter:blur(9px) saturate(180%);backdrop-filter:blur(9px) saturate(180%);
+ box-shadow:0 10px 28px rgba(12,22,45,.16),inset 0 1px 0 rgba(255,255,255,.75)}
+.sms.fresh{border-left:3px solid rgba(20,32,46,.55);box-shadow:0 12px 30px rgba(12,20,32,.14),inset 0 1px 0 rgba(255,255,255,.75)}
+.sms .top{display:flex;justify-content:space-between;font-size:12.5px;color:inherit;opacity:1;margin-bottom:6px}
+.sms .who{color:inherit;font-weight:600}
+.sms .body{font-size:14px;color:inherit;word-break:break-all;line-height:1.55;position:relative;margin-top:8px}
+.state{display:flex;align-items:center;gap:8px;font-size:12.5px;color:inherit;margin:0 0 12px;flex-wrap:nowrap;overflow:hidden;
+ padding:8px 14px;border-radius:14px;background:rgba(255,255,255,.30);border:1px solid rgba(255,255,255,.55);
+ -webkit-backdrop-filter:blur(10px) saturate(210%);backdrop-filter:blur(10px) saturate(210%);box-shadow:0 6px 16px rgba(12,22,45,.10),inset 0 1px 0 rgba(255,255,255,.95)}
+.state #stateTxt{flex:none;white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:#2a3646;box-shadow:none}
+.dot.off{background:#8b9bb4;box-shadow:none}
+.actbar{display:flex;align-items:center;gap:10px;margin:0 0 12px;flex-wrap:wrap}
+.chan{font-size:12px;line-height:1;padding:6px 10px;border-radius:999px;letter-spacing:.2px;
+ border:1px solid rgba(20,40,70,.16);background:rgba(255,255,255,.16);color:inherit;white-space:nowrap;
+ flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.chans{display:flex;flex-wrap:nowrap;gap:6px;margin-left:2px;min-width:0;flex:0 1 auto;overflow:hidden}
+.state #cnt{flex:none;margin-left:auto;white-space:nowrap}
+.c{font-size:11.5px;line-height:1;padding:5px 8px;border-radius:999px;font-weight:600;white-space:nowrap;
+ border:1px solid rgba(20,40,70,.18);color:#4a5b76;background:rgba(255,255,255,.16)}
+.c.on{color:#101a26;border-color:rgba(20,40,70,.22);background:rgba(255,255,255,.72)}
+.chan.on{background:rgba(255,255,255,.72);border-color:rgba(20,40,70,.20);color:#101a26}
+.chan.hit{background:rgba(255,255,255,.62);font-weight:600}
+.act{border:1px solid rgba(255,255,255,.6);background:linear-gradient(155deg,rgba(255,255,255,.32),rgba(255,255,255,.10));border-radius:14px;padding:9px 14px;font:inherit;font-size:13.5px;font-weight:600;color:inherit;cursor:pointer;white-space:nowrap;
+ -webkit-backdrop-filter:blur(9px) saturate(180%);backdrop-filter:blur(9px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+.act:disabled{opacity:.5}
+.actmsg{font-size:12.5px;color:inherit}
+.pccard{margin:0 0 12px;padding:12px 14px;border-radius:18px;border:1px solid rgba(255,255,255,.55);
+ background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(10px) saturate(180%);backdrop-filter:blur(10px) saturate(180%);
+ box-shadow:0 8px 22px rgba(12,22,45,.12),inset 0 1px 0 rgba(255,255,255,.8)}
+.pchd{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;margin-bottom:6px}
+.pchd .pcs{font-size:11.5px;font-weight:500;opacity:.85}
+.pcstat{font-size:12.5px;line-height:1.55;margin-bottom:10px;opacity:.94;word-break:break-word}
+.pcrow{display:flex;flex-wrap:wrap;gap:8px}
+.pact{border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.20);border-radius:12px;
+ padding:8px 12px;font:inherit;font-size:12.5px;font-weight:600;color:inherit;cursor:pointer;white-space:nowrap;
+ -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+/* 按压效果已取消：.pact 按下不再缩放 */
+.pact.warn{color:#a33a17}
+.pact.arm{background:rgba(206,58,44,.88);border-color:rgba(206,58,44,.9);color:#fff}
+#pcRcBtn{flex:0 0 100%;margin-top:2px;justify-content:center;text-align:center;
+ border-color:rgba(255,255,255,.75);background:rgba(255,255,255,.30);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 14px rgba(60,90,180,.18)}
+.pcmsg{font-size:12.5px;margin-top:8px;min-height:16px;opacity:.92}
+.pcshot{margin-top:10px}
+.pcshot img{width:100%;display:block;border-radius:12px;border:1px solid rgba(255,255,255,.5)}
+/* ============================================================================
+   液态玻璃 UI 层 v2（附在既有样式之后，只做加法，不改页面原本的配色体系）
+   ----------------------------------------------------------------------------
+   前提：折射/色散/边缘高光由 glass.js 在 #lg 画布上逐像素算，
+   所以这里绝不使用 backdrop-filter: blur()——模糊会把背景糊成一块死色，
+   既没有透镜感，也违背"背景内容可见"。
+
+   本层只负责四件事：
+     ① 把三处还残留的 CSS 模糊全部关掉；
+     ② 导航悬浮 + 组件层次（厚度、间距）；
+     ③ 凝胶按压与"从触发点长出来"的菜单；
+     ④ 可访问性：聚焦环、降低透明度、减弱动效。
+   ========================================================================== */
+
+:root{
+  --g-spring: cubic-bezier(.18,.89,.32,1.28);   /* 回弹略带过冲 = 凝胶感 */
+  --g-squash: cubic-bezier(.22,.61,.36,1);
+  --g-quick:  cubic-bezier(.32,.72,0,1);
+  --g-rim-hi: rgba(255,255,255,.92);            /* 上沿镜面高光 */
+  --g-rim-lo: rgba(255,255,255,.30);
+  --g-edge:   rgba(9,16,28,.26);                /* 下沿暗边 = 玻璃厚度 */
+  --g-focus:  #0c1420;
+  --g-r-sm: 12px; --g-r-md: 18px; --g-r-lg: 24px; --g-r-xl: 30px;
+}
+
+/* ---------- ① 关掉所有残余模糊：光学交给画布 ---------- */
+.hd,.codebox,.state,.pccard,.sms,.act,.copy,.pact,.chan,.c,.foot,.listhd,
+.gsheet,.gsheet-in,.gchip,.modal,.toast{
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+}
+
+/* ---------- ② 导航：就是列表里的第一张玻璃卡 ----------
+   不钉在视口上、不做横条：跟着内容一起滚走（"随滑动而消失"）。
+   材质与下面的卡片完全一套：6% 白釉 + 46% 白边 + 顶沿内高光 + 极细暗描边，
+   折射由 #lg 画布给（.hd 已在 GLASS_SEL 里）。 */
+body.gl-on .hd{
+  position:relative;width:auto;max-width:none;margin:0 0 14px;
+  padding:18px 22px 17px;border-radius:22px;
+  border:1px solid rgba(255,255,255,.46);
+  background:rgba(255,255,255,.06);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.92),
+             0 0 0 1px rgba(10,22,42,.06),      /* 极细暗描边：白壁纸上也能看见轮廓 */
+             0 10px 26px -18px rgba(8,18,38,.52);
+}
+@media (max-width:559px){
+  body.gl-on .hd{padding:15px 16px 14px}
+}
+
+/* 层次：卡片离背景的高度用投影区分，主卡最高、列表最低 */
+body:not(.gl-on) .codebox{box-shadow:0 22px 46px -26px rgba(8,18,38,.45),inset 0 1px 0 rgba(255,255,255,.96)}
+body:not(.gl-on) .sms{box-shadow:0 10px 24px -18px rgba(8,18,38,.38),inset 0 1px 0 rgba(255,255,255,.9)}
+
+/* ---------- ③ 凝胶按压：定向压缩 ---------- */
+.act,.pact,.copy,.sms{
+  will-change:transform;
+  transition:transform .5s var(--g-spring), box-shadow .3s var(--g-squash), background .22s ease;
+}
+.act.is-down,.pact.is-down,.copy.is-down,.sms.is-down{
+  transform:scale(var(--sx,.972), var(--sy,.972));
+  transition-duration:.085s;
+  transition-timing-function:var(--g-squash);
+}
+/* 主按钮按下时内阴影加深，等于"被按进去" */
+body.gl-on .act.is-down,body:not(.gl-on) .act.is-down{
+  box-shadow:0 2px 6px rgba(8,14,24,.18), inset 0 3px 10px rgba(8,14,24,.28) !important;
+}
+
+/* ---------- ④ 聚焦：键盘可见、鼠标不打扰 ---------- */
+.act:focus-visible,.pact:focus-visible,.copy:focus-visible,
+.gsheet button:focus-visible,.foot a:focus-visible{
+  outline:2px solid var(--g-focus);outline-offset:2px;border-radius:inherit;
+}
+
+/* 文字不做任何泛光：原来靠 1~2px 同向光把字"拎"出来，
+   在手机高 DPR 屏上会被放大成一圈明显的白晕/黑晕，观感发糊。
+   现在一律不加阴影，靠字重与字色本身的对比去分层。 */
+body.gl-on .on-light,body.gl-on .on-light *,
+body.gl-on .on-dark,body.gl-on .on-dark *{
+  text-shadow:none !important;
+}
+
+/* ---------- ⑥ 从触发点长出来的菜单 ---------- */
+.gtrigger{margin:0 0 8px}
+.gsheet{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;
+  padding:0 0 max(16px,env(safe-area-inset-bottom));
+  opacity:0;pointer-events:none;transition:opacity .22s var(--g-quick)}
+.gsheet.open{opacity:1;pointer-events:auto;
+  background:radial-gradient(120% 80% at 50% 100%,rgba(8,14,26,.34),rgba(8,14,26,.12))}
+.gsheet-in{
+  position:relative;width:min(520px,calc(100% - 20px));padding:20px 16px 16px;
+  border-radius:var(--g-r-xl);
+  background:linear-gradient(162deg,rgba(255,255,255,.88),rgba(255,255,255,.72));
+  border:1px solid rgba(255,255,255,.92);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -1px 0 rgba(16,32,60,.10),
+    0 34px 70px -26px rgba(4,10,22,.72),
+    0 3px 12px rgba(6,14,28,.28);
+  /* 圆心落在触发按钮上：展开时像被从按钮里吹出来 */
+  clip-path:circle(0px at var(--ox,50%) var(--oy,100%));
+  transform:translateY(12px) scale(.965);
+  transition:clip-path .5s var(--g-spring), transform .5s var(--g-spring), opacity .2s;
+  will-change:clip-path,transform;
+  color:#0b1728;
+}
+.gsheet.open .gsheet-in{clip-path:circle(150% at var(--ox,50%) var(--oy,100%));transform:none}
+.gsheet h3{margin:0 0 3px;font-size:15px;font-weight:700;letter-spacing:.2px}
+.gsheet .gsub{margin:0 0 15px;font-size:11.5px;color:#54637c;line-height:1.5}
+.gsheet .pcrow{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.gsheet-in:focus{outline:none}
+.gsheet .pcrow .pact{padding:13px 10px;font-size:13px;text-align:center;
+  background:rgba(255,255,255,.74);border:1px solid rgba(20,40,70,.10);
+  box-shadow:inset 0 1px 0 #fff, 0 4px 12px -10px rgba(10,24,50,.6)}
+.gsheet .pcrow #pcRcBtn{grid-column:1 / -1}
+.gsheet .pcrow .pact.warn{color:#101a26}
+.gsheet .pcrow .pact.arm{background:#1a2330;color:#fff;border-color:rgba(255,255,255,.5)}
+.gsheet .gclose{position:absolute;right:10px;top:10px;width:32px;height:32px;border-radius:50%;
+  border:1px solid rgba(20,40,70,.10);background:rgba(255,255,255,.6);color:#3d4c63;
+  font-size:14px;line-height:1;cursor:pointer;box-shadow:inset 0 1px 0 #fff}
+
+/* ---------- ⑦ 降低透明度 / 高可读模式 ---------- */
+html.g-solid #lg{display:none}
+html.g-solid .paper{filter:brightness(.38) saturate(.55)}
+html.g-solid .hd,html.g-solid .codebox,html.g-solid .state,html.g-solid .pccard,
+html.g-solid .sms,html.g-solid .foot,html.g-solid .listhd,
+html.g-solid .act,html.g-solid .copy,html.g-solid .pact,html.g-solid .chan{
+  background:#ffffff !important;
+  border-color:rgba(16,34,62,.14) !important;
+  box-shadow:0 8px 20px -14px rgba(8,18,38,.5) !important;
+  color:#0b1728 !important;
+  -webkit-backdrop-filter:none !important;backdrop-filter:none !important;
+}
+html.g-solid .hd h1{color:#0d1f3d !important}
+html.g-solid .hd p,html.g-solid .codebox .lbl,html.g-solid .codebox .meta,
+html.g-solid .sms .top,html.g-solid .sms .time,html.g-solid .pcstat{color:#4a5a74 !important}
+html.g-solid .codebox .code{color:#0b1b3a !important}
+html.g-solid .sms .body{color:#16273f !important}
+html.g-solid .act,html.g-solid .copy{background:#fff !important;color:#101a26 !important;border-color:rgba(255,255,255,.9) !important}
+html.g-solid .actmsg:not(:empty){background:rgba(16,34,62,.06);color:#16273f !important}
+html.g-solid .gsheet-in{background:#fff;border-color:rgba(16,34,62,.12)}
+html.g-solid .gsheet .gsub{color:#4a5a74}
+
+/* ---------- ⑧ 动效可关闭 ---------- */
+@media (prefers-reduced-motion: reduce){
+  .act,.pact,.copy,.sms,.gsheet,.gsheet-in,.hd{transition-duration:.01ms !important}
+  .gsheet-in{clip-path:none !important;transform:none !important}
+  .dot{animation:none !important}
+}
+@media (prefers-contrast: more){
+  html.g-solid .paper{filter:brightness(.28) saturate(.4)}
+}
+
+/* ---------- ⑨ 窄屏 ---------- */
+@media (max-width:430px){
+  .gsheet .pcrow{gap:8px}
+}
+
+/* ---------- ⑩ 玻璃片的统一皮肤 ----------
+   着色器负责折射/色散/内沿高光，这一层只补两件它做不到的事：
+     1) 一条稳定可见的 1px 外轮廓——玻璃的"厚度边"，任何背景下都能看清卡在哪；
+     2) 一层 6% 的极薄白釉——把画布算出的像素和 CSS 卡片在色调上焊在一起，
+        没被画布覆盖到的卡（超出同一帧上限）也不会突然变成"另一种白"。
+   注意：白釉是极低不透明度，不是模糊，也不会盖住背后内容。 */
+body.gl-on .codebox,body.gl-on .state,
+body.gl-on .pccard,body.gl-on .sms,body.gl-on .foot{
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.46);
+  box-shadow:0 0 0 1px rgba(10,22,42,.05),
+             0 10px 26px -22px rgba(8,18,38,.42), inset 0 1px 0 rgba(255,255,255,.55);
+}
+/* 触点最近的那张卡（被着色器凸起的那块）外沿再亮一点，按压时肉眼能追到 */
+body.gl-on .sms.on-light,body.gl-on .sms.on-dark{
+  border-color:rgba(255,255,255,.52);
+}
+/* 有验证码的卡不再用蓝色竖条标记——竖条太像系统控件。
+   改成整块更亮的白边 + 顶沿镜面，和别处同一种"玻璃"，只厚一点。 */
+body.gl-on .sms.has-code.on-light,body.gl-on .sms.has-code.on-dark{
+  border-color:rgba(255,255,255,.64);
+  box-shadow:0 10px 26px -20px rgba(8,18,38,.5), inset 0 1px 0 rgba(255,255,255,.78);
+}
+/* 画布同一帧只画得动 15 张，超出的卡没有折射；WebGL 不可用时更是全靠自己。
+   所以每张卡先铺一层 24% 白釉：有折射时它只是一层薄漆（背后颜色照样透上来），
+   没有折射时它就是可读性保底，深字不会掉进深色壁纸里。 */
+html:not(.g-solid) body.gl-on .sms{
+  background:rgba(255,255,255,.10) !important;
+  border-color:rgba(255,255,255,.46) !important;
+  box-shadow:0 0 0 1px rgba(10,22,42,.05), inset 0 1px 0 rgba(255,255,255,.55) !important;
+}
+/* 验证码小牌：一小片玻璃，深墨数字压在白釉上，背景从它后面透出来；
+   没有任何自己的色相（蓝、绿一律不出现），靠白度与轮廓分层 */
+body.gl-on .sms .tag,.on-dark .sms .tag{
+  background:rgba(255,255,255,.62);
+  color:#101a26 !important;
+  border:1px solid rgba(255,255,255,.92);
+  box-shadow:inset 0 1px 0 #fff, 0 3px 9px -6px rgba(10,20,36,.55);
+  text-shadow:none !important;
+  font-weight:700;
+}
+/* 压在深色玻璃上时再厚一点，保证 6 位数字仍然一眼能读 */
+.on-dark .sms .tag{background:rgba(255,255,255,.82);border-color:rgba(255,255,255,.98)}
+html.g-solid .sms .tag{
+  background:rgba(16,26,38,.06) !important;color:#101a26 !important;
+  border-color:rgba(16,26,38,.16) !important;box-shadow:none !important;
+}
+/* 原本给深字加一行极淡的白色下沉阴影让笔录"贴"在玻璃上，
+   在高 DPR 手机上这就是一圈可见的泛光，故整体取消。 */
+body.gl-on .hd h1,body.gl-on .hd p,body.gl-on .codebox .code,
+body.gl-on .codebox .lbl,body.gl-on .codebox .meta,
+body.gl-on .sms .who,body.gl-on .sms .time,body.gl-on .sms .body,
+body.gl-on .state,body.gl-on .pccard .pcstat,body.gl-on .foot{
+  text-shadow:none;
+}
+
+/* ---------- ⑪ 窄屏导航：只留标题与条数，避免挤爆一行 ---------- */
+@media (max-width:559px){
+  .hdright{gap:6px}
+  .hdright #cnt{display:none}
+  .hd h1{font-size:17px}
+  .hd p{font-size:11.5px}
+}
+
+/* ---------- ⑫ 按钮：一律中性白玻璃，不带任何自有颜色 ----------
+   没有品牌蓝、没有蓝字、没有蓝晕：白釉 82%→52% 斜向渐变、1px 白边、
+   顶沿内高光、中性投影；文字是深墨，靠亮度分层而不是靠色相。
+   危险动作也不填红——改用深墨实心（无彩色）保留"这是破坏性操作"的视觉重量。 */
+body.gl-on .act,body:not(.gl-on) .act,
+body.gl-on .copy,body:not(.gl-on) .copy,
+body #pcRcBtn.pact,
+body.gl-on .pact,body:not(.gl-on) .pact{
+  background:linear-gradient(162deg,rgba(255,255,255,.82),rgba(255,255,255,.52)) !important;
+  color:#101a26 !important;
+  border:1px solid rgba(255,255,255,.9) !important;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -1px 0 rgba(12,20,32,.10),
+    0 10px 24px -16px rgba(8,14,24,.45) !important;
+  text-shadow:none !important;
+}
+/* 悬停：玻璃被照亮一下（外投影加深，仍是中性灰） */
+body .act:hover,body .copy:hover,body #pcRcBtn:hover,body .pact:hover{
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -1px 0 rgba(12,20,32,.10),
+    0 12px 28px -16px rgba(8,14,24,.52) !important;
+}
+/* 按压效果已取消：按下时不再压进去、不再改底色与内阴影 */
+/* 危险动作：深墨实心，白字；无彩色，但与白玻璃拉开重量差 */
+body .pact.arm,body .pact.warn{
+  background:#1a2330 !important;color:#fff !important;
+  border-color:rgba(255,255,255,.42) !important;
+  box-shadow:0 10px 24px -14px rgba(4,8,14,.62), inset 0 1px 0 rgba(255,255,255,.30) !important;
+}
+
+/* 高可读模式里同样是白底 + 深墨字 + 中性描边，没有蓝 */
+html.g-solid body .act,html.g-solid body .copy,
+html.g-solid body #pcRcBtn,html.g-solid body .pact{
+  background:#fff !important;color:#101a26 !important;
+  border-color:rgba(16,26,38,.18) !important;
+  box-shadow:0 0 0 1px rgba(16,26,38,.10),0 4px 12px -8px rgba(8,14,24,.28) !important;
+}
+
+/* ---------- ⑫ 过渡态 bg-wait：壁纸还没下载完的那一两秒 ----------
+   以前这段空档卡片用的是旧样式（rgba(255,255,255,.5x) 的大块白渐变），
+   观感就是"背景没来，卡先蒙上一层白"。现在一进页面就挂 body.gl-on，
+   同时给 html 挂 bg-wait：卡片先按"干玻璃"出场——同一套 10% 白釉、
+   同一个白边、深墨字压在浅底上；画布拿到像素后 bg-wait 被移除，
+   文字再交给 on-light / on-dark 判定，视觉上只剩"雾散开"这一步。 */
+html.bg-wait body.gl-on .hd,
+html.bg-wait body.gl-on .codebox,
+html.bg-wait body.gl-on .state,
+html.bg-wait body.gl-on .pccard,
+html.bg-wait body.gl-on .sms,
+html.bg-wait body.gl-on .foot{
+  background:rgba(255,255,255,.10) !important;
+  border-color:rgba(255,255,255,.46) !important;
+  box-shadow:0 0 0 1px rgba(10,22,42,.05), inset 0 1px 0 rgba(255,255,255,.55) !important;
+}
+html.bg-wait body.gl-on .hd,
+html.bg-wait body.gl-on .hd h1,
+html.bg-wait body.gl-on .hd p,
+html.bg-wait body.gl-on .codebox,
+html.bg-wait body.gl-on .codebox .code,
+html.bg-wait body.gl-on .codebox .lbl,
+html.bg-wait body.gl-on .codebox .meta,
+html.bg-wait body.gl-on .state,
+html.bg-wait body.gl-on .pccard,
+html.bg-wait body.gl-on .sms,
+html.bg-wait body.gl-on .sms .who,
+html.bg-wait body.gl-on .sms .time,
+html.bg-wait body.gl-on .sms .body,
+html.bg-wait body.gl-on .foot{
+  color:#0b1728 !important;
+  text-shadow:none !important;
+}
+/* 页底那层 34% 白底小胶囊同样压薄，别在过渡态显得突兀 */
+html.bg-wait body.gl-on .listhd{
+  background:rgba(255,255,255,.10) !important;
+  color:#0b1728 !important;
+}
+</style></head><body><div id="boot" role="status" aria-live="polite"><div class="mk">
+<b class="br tl"></b><b class="br tr"></b><b class="br bl"></b><b class="br br2"></b>
+<div class="top"><b>MK-BOOT</b><span class="pill"><s></s><span id="bootTag">STANDBY</span></span></div>
+<div class="rct"><i></i><i></i><u></u><s></s><o></o></div>
+<div class="ttl">链路自检<span>UNIT-01 · 光学界面初始化</span></div>
+<div class="steps">
+<div class="stp" id="s1"><em>01</em><b></b><span>正在连接服务器</span><i>待命</i></div>
+<div class="stp" id="s2"><em>02</em><b></b><span>正在拉取配置</span><i>待命</i></div>
+<div class="stp" id="s3"><em>03</em><b></b><span>正在拉取验证码</span><i>待命</i></div>
+<div class="stp" id="s4"><em>04</em><b></b><span>正在拉取背景图</span><i>待命</i></div>
+</div>
+<div class="seg" id="bootSeg"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
+<div class="ft"><span>LINK · CFG · CODE · PAPER</span><span id="bootPct">0%</span></div>
+</div></div>
+<script>(function(){
+var el=document.getElementById('boot');if(!el)return;
+var rows=[],segs=[],pct=null,tag=null,st=[0,0,0,0],iv=null,T0=(new Date()).getTime();
+for(var i=1;i<=4;i++)rows.push(document.getElementById('s'+i));
+segs=document.getElementById('bootSeg').getElementsByTagName('b');
+pct=document.getElementById('bootPct');tag=document.getElementById('bootTag');
+function listOk(){var l=document.getElementById('list');return !l||l.children.length>0;}
+function bgOk(){var im=document.getElementById('paper');return !im||(im.complete&&im.naturalWidth>0);}
+function glassOk(){return !document.documentElement.classList.contains('bg-wait');}
+function paintRow(i,state){
+ var r=rows[i];if(!r)return;
+ r.style.opacity='1';r.style.transform='none';
+ var sp=r.getElementsByTagName('span')[0],si=r.getElementsByTagName('i')[0],bb=r.getElementsByTagName('b')[0];
+ if(sp)sp.style.color='#fff';
+ if(state===2){
+  if(si){si.textContent='就绪';si.style.color='rgba(230,236,242,.72)';si.style.animation='none';}
+  if(bb)bb.style.background='var(--am)';
+ }else{
+  if(si){si.textContent='读取中…';si.style.color='#c79a5b';si.style.animation='mkBlink 1.2s ease-in-out infinite';}
+  if(bb)bb.style.background='rgba(255,255,255,.18)';
+ }
+}
+function paintBar(){
+ var n=0,q=0;
+ for(q=0;q<4;q++){if(st[q]===2)n++;}
+ var lit=Math.round(n*segs.length/4),k=0;
+ for(k=0;k<segs.length;k++){
+  segs[k].style.background=(k<lit)?'rgba(199,154,91,.95)':'rgba(255,255,255,.10)';
+  segs[k].style.boxShadow=(k<lit)?'0 0 7px rgba(199,154,91,.45)':'none';
+ }
+ pct.textContent=Math.round(n*25)+'%';
+}
+function paintAll(){
+ for(var q=0;q<4;q++){if(st[q]>0)paintRow(q,st[q]);}
+ paintBar();
+}
+function finish(){
+ if(el.dataset.done)return;
+ if(location.search.indexOf('boothold')>=0)return;
+ el.dataset.done='1';if(iv)clearInterval(iv);
+ tag.textContent='ONLINE';paintBar();el.classList.add('out');
+ setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},430);
+}
+function tick(){
+ var t=(new Date()).getTime()-T0,hard=(t>5000),rev=[120,380,640,900];
+ for(var i=0;i<4;i++){if(st[i]===0&&(t>=rev[i]||hard))st[i]=1;}
+ if(st[0]===1&&(t>400||hard))st[0]=2;
+ if(st[1]===1&&(t>760||hard))st[1]=2;
+ if(st[2]===1&&(listOk()||t>2400||hard))st[2]=2;
+ if(st[3]===1&&((bgOk()&&glassOk())||t>3600||hard))st[3]=2;
+ paintAll();
+ if(tag.getAttribute('data-on')!=='1'){tag.setAttribute('data-on','1');tag.textContent='LINKING';}
+ if(st[0]===2&&st[1]===2&&st[2]===2&&st[3]===2&&t>1300)finish();
+}
+iv=setInterval(tick,50);tick();
+})();</script><img class="paper" id="paper" alt="" src="data:image/svg+xml;base64,PHN2Zy8+"><canvas id="lg"></canvas>
+<div class="wrap">
+<div class="hd">
+  <div class="hdmain"><h1>手机验证码监控台</h1>
+  <p>手机短信经隧道推送到本机，这里实时显示</p></div>
+  <div class="hdright"><span id="cnt">共 0 条</span></div>
+</div>
+
+<div class="cols">
+<div class="col-a">
+
+<div class="codebox">
+  <div class="row"><div class="codewrap">
+    <div class="lbl">最新验证码</div>
+    <div class="code" id="bigcode">123456</div>
+    <div class="meta" id="bigmeta">网易 · 12-12 08:46:11</div>
+  </div><button class="copy" id="copybtn" type="button">复制</button></div>
+</div>
+
+<div class="state"><span class="dot off" id="dot"></span><span id="stateTxt">通道检测中…</span><span class="chans" id="chans"></span></div>
+<div class="actbar"><button class="act" id="actBtn" type="button">获取手机短信</button><span class="actmsg" id="actMsg"></span></div>
+
+<div class="pccard" id="pccard">
+  <div class="pchd"><span>我的电脑</span><span class="pcs" id="pcState">检测中…</span></div>
+  <div class="pcstat" id="pcStat">正在读取状态…</div>
+  <div class="pcrow" id="pcrow">
+    <button class="pact" type="button" data-act="lock" data-label="锁屏">锁屏</button>
+    <button class="pact" type="button" data-act="sleep" data-label="睡眠">睡眠</button>
+    <button class="pact" type="button" data-act="screenshot" data-label="截屏">截屏</button>
+    <button class="pact" type="button" data-act="cancel" data-label="取消关机">取消关机</button>
+    <button class="pact warn" type="button" data-act="shutdown" data-label="关机">关机</button>
+    <button class="pact warn" type="button" data-act="restart" data-label="重启">重启</button>
+    <button class="pact" type="button" id="pcRcBtn" style="font-weight:700">远程桌面 →</button>
+  </div>
+  <div class="pcmsg" id="pcMsg"></div>
+  <div class="pcshot" id="pcShot"></div>
+</div>
+</div>
+<div class="col-b">
+  <div class="listhd"><span class="lt">最近短信</span><span class="lh">自动刷新</span></div>
+  <div id="list"></div>
+</div>
+</div>
+<div class="foot">只显示最近 30 条 · 数据存于本机 data/survey.db · <a href="#">管理后台</a> · <a href="#">装手机 App</a></div>
+</div>
+<script>
+var TOKEN="", PCTOKEN="", lastId=526, lastCnt=-1, timer=null, first=true;
+function fmt(t){var d=new Date(t*1000);function p(n){return n<10?'0'+n:n;}
+ return (d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());}
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function beep(){try{var a=new (window.AudioContext||window.webkitAudioContext)();
+ var o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);
+ o.type='sine';o.frequency.value=880;g.gain.value=.15;o.start();
+ setTimeout(function(){o.stop();a.close();},280);}catch(e){}}
+var lastIds=[];
+/* 从正文里捞验证码：只有"验证码"后面紧跟的 4~8 位数字才算，避免把金额、订单号当验证码 */
+function pickCode(t){
+ var m=String(t||'').match(/验证码[^0-9]{0,6}([0-9]{4,8})/);
+ return m?m[1]:'';
+}
+function smsCard(s,fresh){
+ var c=pickCode(s.body);
+ return '<div class="sms'+(fresh?' fresh':'')+(c?' has-code':'')+'" data-id="'+s.id+'">'
+  +'<div class="top"><span class="who">'+esc(s.address||'未知号码')+'</span>'
+  +(c?'<b class="tag">'+c+'</b>':'')
+  +'<span class="time">'+fmt(s.sms_ts)+'</span></div>'
+  +'<div class="body">'+esc(s.body)+'</div></div>';
+}
+/* 只做增量更新：内容没变就一个节点都不碰，来了新短信就只往顶部插入新的。
+   原来每 10 秒把 30 张卡的 innerHTML 全量重写一遍，会触发重排 + MutationObserver
+   重算玻璃 + 滚动位置跳动，这是列表页卡顿的主因。 */
+function render(items,freshId){
+ var box=document.getElementById('list');
+ if(!items.length){
+  if(!(box.children.length===1&&box.firstChild.className==='card'))
+   box.innerHTML='<div class="card" style="text-align:center;color:#8b97ab">还没有收到短信</div>';
+  lastIds=[]; return;
+ }
+ var ids=[],i;
+ for(i=0;i<items.length;i++) ids.push(items[i].id);
+ var same=ids.length===lastIds.length;
+ if(same){for(i=0;i<ids.length;i++){if(ids[i]!==lastIds[i]){same=false;break;}}}
+ if(same) return;
+ var add=ids.length-lastIds.length, prepend=lastIds.length>0&&add>0;
+ if(prepend){for(i=0;i<lastIds.length;i++){if(ids[i+add]!==lastIds[i]){prepend=false;break;}}}
+ if(prepend){
+  var frag=document.createDocumentFragment();
+  for(i=add-1;i>=0;i--){
+   var w=document.createElement('div');
+   w.innerHTML=smsCard(items[i], items[i].id>freshId);
+   frag.appendChild(w.firstChild);
+  }
+  box.insertBefore(frag,box.firstChild);
+  while(box.children.length>items.length) box.removeChild(box.lastChild);
+  lastIds=ids; return;
+ }
+ var html='';
+ for(i=0;i<items.length;i++) html+=smsCard(items[i], items[i].id>freshId);
+ box.innerHTML=html;
+ lastIds=ids;
+}
+function setState(j){
+ var dot=document.getElementById('dot'), t=document.getElementById('stateTxt');
+ var box=document.getElementById('chans'), list=(j&&j.channels)||[], h='', on=[];
+ for(var i=0;i<list.length;i++){ var c=list[i]; if(c.online) on.push(c); }
+ for(var i=0;i<on.length;i++){
+   var c=on[i];
+   h+='<b class="c on">'+esc(c.name)+(c.ago>=0?' '+c.ago+'s':' 在线')+'</b>';
+ }
+ box.innerHTML=h;
+ if(on.length){dot.className='dot';t.textContent='通道在线 · '+on.length+'/2';}
+ else{dot.className='dot off';t.textContent='通道离线';}
+}
+function authNeedLogin(msg){
+ /* 服务端说 forbidden / pin required = 这次请求没真正登录；
+    不能只在状态栏写“连接断开”，否则登录框永远不会自己回来 */
+ if(/forbidden|pin required|token 不正确/i.test(msg||'')){
+  if(window.__smsNeedLogin){window.__smsNeedLogin();return true;}
+ }
+ return false;
+}
+function loadList(){
+ /* 先问水位：head 只有几十字节。水位和条数都没变就直接返回，
+    不再每 10 秒拉一次 12KB 的 30 条全量正文（开着页面一天能省几十 MB 流量）。 */
+ return fetch('api/sms/head')
+ .then(function(r){return r.json();})
+ .then(function(h){
+  if(!h||!h.ok){authNeedLogin(h&&h.msg);throw new Error((h&&h.msg)||'head error');}
+  var cntEl=document.getElementById('cnt');
+  if(cntEl) cntEl.textContent='共 '+h.cnt+' 条';
+  if(!first && h.max_id===lastId && h.cnt===lastCnt){return null;}
+  return fetchList(h.cnt);
+ });
+}
+function fetchList(total){
+ return fetch('api/sms/list?limit=30')
+ .then(function(r){return r.json();})
+ .then(function(j){
+  if(!j.ok||!j.items){authNeedLogin(j&&j.msg);throw new Error(j.msg||'error');}
+  var items=j.items;
+  lastCnt=(typeof total==='number'?total:items.length);
+  document.getElementById('cnt').textContent='共 '+(typeof total==='number'?total:items.length)+' 条';
+  if(items.length){
+   var s=items[0];
+   for(var k=0;k<items.length;k++){if(items[k].code){s=items[k];break;}}
+   document.getElementById('bigcode').textContent=s.code||'—';
+   document.getElementById('bigmeta').textContent=(s.address||'未知号码')+' · '+fmt(s.sms_ts);
+   if(!first&&items[0].id>lastId&&items[0].code){beep();}
+  }
+  /* 先拿旧水位做高亮判断，再推进水位 —— 原来顺序反了，导致"新短信高亮"从来没生效过 */
+  render(items,lastId);
+  first=false;
+  if(items.length) lastId=Math.max(lastId,items[0].id);
+ });
+}
+function pollState(){
+ fetch('api/phone/status')
+ .then(function(r){return r.json();})
+ .then(function(j){if(j&&j.ok)setState(j);})
+ .catch(function(){});
+}
+/* 三个 5s/8s/10s 的定时器合成一条 5 秒心跳：状态每拍都查，短信列表和电脑状态隔拍轮换。
+   请求从"平均每 3 秒一个"降到每 5 秒一个，手机端唤醒次数也跟着少一半。 */
+var stateTimer=null, pcTimer=null, listTimer=null, beat=0, armedAct='', armTimer=null;
+function pcUptime(s){
+ s=Math.max(0,s||0); var d=Math.floor(s/86400), h=Math.floor(s%86400/3600), m=Math.floor(s%3600/60);
+ if(d>0)return d+'天'+h+'小时'; if(h>0)return h+'小时'+m+'分'; return m+'分';
+}
+function pcPoll(){
+ fetch('api/pc/status').then(function(r){return r.json();})
+ .then(function(j){
+  var st=document.getElementById('pcState'), sd=document.getElementById('pcStat');
+  if(!j||!j.ok){st.textContent='未启用'; sd.textContent=(j&&j.msg)||'状态不可用'; return;}
+  st.textContent='在线';
+  sd.textContent='CPU '+(j.cpu<0?'—':j.cpu+'%')+' · 内存 '+(j.mem<0?'—':j.mem+'%')+
+   ' · 磁盘 '+(j.disk<0?'—':j.disk+'%')+' · 已开机 '+pcUptime(j.uptime)+' · '+j.host;
+ }).catch(function(){
+  document.getElementById('pcState').textContent='离线';
+  document.getElementById('pcStat').textContent='连不上本机（服务或隧道断了）';
+ });
+}
+function pcResetArm(){
+ armedAct='';
+ if(armTimer){clearTimeout(armTimer);armTimer=null;}
+ var bs=document.querySelectorAll('.pact');
+ for(var i=0;i<bs.length;i++){
+  var t=bs[i];
+  if(t.classList.contains('arm')){t.classList.remove('arm');t.textContent=t.getAttribute('data-label')||'';}
+ }
+}
+function pcSend(act){
+ var m=document.getElementById('pcMsg');
+ m.textContent='执行中…';
+ fetch('api/pc/act',
+  {method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({act:act,pt:PCTOKEN})})
+ .then(function(r){return r.json();})
+ .then(function(j){
+  if(!j){m.textContent='无响应';return;}
+  m.textContent=j.msg||(j.ok?'完成':'失败');
+  if(j.url){document.getElementById('pcShot').innerHTML=
+    '<img src="'+j.url+'" alt="电脑截屏">';}
+  setTimeout(pcPoll,500);
+ })
+ .catch(function(){m.textContent='请求失败，可能网络断了';});
+}
+(function(){
+ var bs=document.querySelectorAll('.pact');
+ for(var i=0;i<bs.length;i++){
+  bs[i].onclick=function(){
+   var act=this.getAttribute('data-act');
+   if(!act)return;
+   if(act==='shutdown'||act==='restart'){
+    if(armedAct!==act){
+     pcResetArm(); armedAct=act; this.classList.add('arm');
+     this.textContent=(act==='shutdown'?'确认关机':'确认重启');
+     document.getElementById('pcMsg').textContent='6 秒内再点一次就执行';
+     armTimer=setTimeout(pcResetArm,6000);
+     return;
+    }
+    pcResetArm(); pcSend(act); return;
+   }
+   pcSend(act);
+  };
+ }
+})();
+document.getElementById('pcRcBtn').onclick=function(){
+ location.href='rc';
+};
+function startTimers(){
+ if(stateTimer)return;
+ beat=0;
+ pollState(); pcPoll(); loadList().catch(function(e){
+   if(authNeedLogin(e&&e.message))return;
+   document.getElementById('dot').className='dot off';
+   document.getElementById('stateTxt').textContent='连接断开，重试中…'; });
+ stateTimer=setInterval(function(){
+  beat++;
+  pollState();
+  if(beat%2===0) loadList().catch(function(e){authNeedLogin(e&&e.message);});
+  else pcPoll();
+ },5000);
+}
+function stopTimers(){
+ if(stateTimer){clearInterval(stateTimer);stateTimer=null;}
+ if(listTimer){clearInterval(listTimer);listTimer=null;}
+ if(pcTimer){clearInterval(pcTimer);pcTimer=null;}
+}
+document.addEventListener('visibilitychange',function(){
+ if(document.hidden){stopTimers();}else if(TOKEN){startTimers();}
+});
+document.getElementById('actBtn').onclick=function(){
+ var btn=this, msg=document.getElementById('actMsg');
+ btn.disabled=true; msg.textContent='已下发，等待手机抓取…';
+ fetch('api/sms/fetch',
+   {method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+ .then(function(r){return r.json();})
+ .then(function(j){
+   if(!j||!j.ok){btn.disabled=false;msg.textContent='下发失败';return;}
+   return fetch('api/sms/fetch/result?job='+j.job+'&wait=8')
+    .then(function(r){return r.json();})
+    .then(function(k){
+      if(!k||!k.ok){btn.disabled=false;msg.textContent='取结果失败';return;}
+      var map={};
+      (k.channels||[]).forEach(function(c){map[c.key]=c;});
+      var a=map.apk||{count:0}, t=map.termux||{count:0}, parts=[];
+      if(a.count) parts.push('APK '+a.count+' 条');
+      if(t.count) parts.push('Termux '+t.count+' 条');
+      if((k.total||0)>0){
+        msg.textContent='抓到 '+(k.total||0)+' 条'+(parts.length?'（'+parts.join(' · ')+'）':'');
+      }else if(!k.apk_online && !k.termux_online){
+        msg.textContent='两端都离线，短信没上来';
+      }else{
+        msg.textContent='手机在线，但没有新短信';
+      }
+      btn.disabled=false;
+      loadList().catch(function(){});
+      pollState();
+    });
+ })
+ .catch(function(){btn.disabled=false;msg.textContent='网络异常，重试一次';});
+};
+document.getElementById('copybtn').onclick=function(){
+ var t=document.getElementById('bigcode').textContent.trim();
+ if(!t||t==='—')return;
+ if(navigator.clipboard){navigator.clipboard.writeText(t);}
+ else{var i=document.createElement('input');i.value=t;document.body.appendChild(i);i.select();document.execCommand('copy');document.body.removeChild(i);}
+ this.textContent='已复制';var b=this;setTimeout(function(){b.textContent='复制';},1500);
+};
+/* 未登录（没有 token）时不启动轮询，避免一进页面就显示"连接断开" */
+if(TOKEN) startTimers();
+</script>
+<script>window.GLASS_MAXC=32;window.GLASS_SEL='.hd,.codebox,.state,.pccard,.sms,.foot,.dlg';</script>
+<script></script>
+<script>/* 液态玻璃：WebGL 折射层（lab glass）。无 WebGL 时静默退出，页面回落到 CSS 玻璃。 */
+(function () {
+  var cv = document.getElementById('lg');
+  var paper = document.getElementById('paper');
+  var wrap = document.querySelector('.wrap');
+  if (!cv || !paper) return;
+  var __glsay = location.search.indexOf('lgdbg=1') >= 0 ? (function () {
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;left:4px;bottom:4px;z-index:99998;background:#000;color:#0f0;font:12px/1.3 monospace;padding:4px;max-width:94%;white-space:pre-wrap';
+    d.textContent = 'lg:start';
+    document.body.appendChild(d);
+    return function (m) { d.textContent = 'lg:' + m; };
+  })() : function () {};
+  var gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: false, depth: false, stencil: false });
+  if (!gl) { __glsay('no-webgl'); return; }
+
+  var TEXW = 1024, TEXH = 2048;
+  var MAXC = parseInt(window.GLASS_MAXC || '11', 10);
+  if (!(MAXC >= 4 && MAXC <= 20)) MAXC = 11;
+  var SEL = window.GLASS_SEL || '.hd,.kpi>div,.sect,.tabs a';
+  var VS = 'attribute vec2 aPos; uniform vec2 uRes; varying vec2 vPx;' +
+           'void main(){ vPx = vec2((aPos.x * 0.5 + 0.5) * uRes.x, (1.0 - (aPos.y * 0.5 + 0.5)) * uRes.y); gl_Position = vec4(aPos, 0.0, 1.0); }';
+
+  var uni = [];
+  for (var i = 0; i < MAXC; i++) {
+    /* 只剩 uC/uR 两组：暗卡标记藏进 uR 的符号位（负半径 = 白字卡），
+       免得再多 15 个 uniform 把 SwiftShader 顶崩。 */
+    uni.push('uniform vec4 uC' + i + '; uniform float uR' + i + ';');
+  }
+  var blocks = '';
+  for (var j = 0; j < MAXC; j++) {
+    blocks += 'if (uC' + j + '.z > 0.0) { vec2 c' + j + ' = uC' + j + '.xy + uC' + j + '.zw * 0.5;' +
+              ' float d' + j + ' = sdRB(p - c' + j + ', uC' + j + '.zw * 0.5, abs(uR' + j + '));' +
+              ' if (d' + j + ' < dmin) { dmin = d' + j + '; keep = true; cen = c' + j + '; hw = uC' + j + '.zw * 0.5; keepIdx = ' + j + '.0; kdark = uR' + j + ' < 0.0 ? 1.0 : 0.0; } }\n';
+  }
+
+  var FS = [
+    (gl.getShaderPrecisionFormat && gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT) &&
+     gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0) ? 'precision highp float;' : 'precision mediump float;',
+    'uniform sampler2D uTex; uniform vec2 uRes; uniform vec4 uCover;',
+    'uniform float uScroll; uniform vec2 uPress; uniform float uPressAmt; uniform float uRaw; uniform float uPressCard;',
+    'uniform vec2 uMouse; uniform float uMouseOn; uniform float uDpr;',
+    uni.join('\n'),
+    'varying vec2 vPx;',
+    'float sdRB(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }',
+'vec2 warpPx(vec2 px){ if (uMouseOn < 0.5) return px;' +
+    '  vec2 d = px - uMouse; float r2 = dot(d, d); float rl = sqrt(r2) + 0.001;' +
+    '  float dp = max(uDpr, 1.0);' +
+    '  float amp = 11.0 * dp * exp(-r2 / (1200.0 * dp * dp));' +
+    '  amp = min(amp, rl * 0.45);' +
+    '  return px - d / rl * amp; }' +
+'vec3 paperAt(vec2 px){ vec2 q = warpPx(px); vec2 uv = vec2(q.x / uRes.x, q.y / uRes.y);' +
+    ' return texture2D(uTex, clamp(uv, 0.0, 1.0)).rgb; }',
+'vec3 soft(vec2 px){ vec2 d = vec2(4.6);' +
+    ' return 0.22 * paperAt(px)' +
+    '  + 0.13 * (paperAt(px + d) + paperAt(px - d) + paperAt(px + vec2(d.x, -d.y)) + paperAt(px + vec2(-d.x, d.y)))' +
+    '  + 0.065 * (paperAt(px + vec2(2.0 * d.x, 0.0)) + paperAt(px - vec2(2.0 * d.x, 0.0)) + paperAt(px + vec2(0.0, 2.0 * d.y)) + paperAt(px - vec2(0.0, 2.0 * d.y))); }' +
+    'void main(){',
+    '  vec2 p = vec2(vPx.x, vPx.y + uScroll);',
+    '  float dmin = 1000.0; bool keep = false; vec2 cen = vec2(0.0); vec2 hw = vec2(1.0); float keepIdx = -1.0; float kdark = 0.0;',
+    blocks,
+    '  if (!keep) { gl_FragColor = vec4(0.0); return; }',
+    '  vec2 s = vec2(p.x, p.y - uScroll);',
+    '  vec2 cenS = vec2(cen.x, cen.y - uScroll);',
+    '  if (dmin > 0.0) { float rimO = exp(-dmin / 1.25) * 0.62;' +
+'   if (rimO > 0.235) { gl_FragColor = vec4(vec3(1.0, 0.995, 0.975), min(rimO, 0.88)); return; }' +
+'   float sh = exp(-dmin / 13.0) * 0.20;' +
+'   if (sh < 0.004) { gl_FragColor = vec4(0.0); return; }' +
+'   gl_FragColor = vec4(vec3(0.15, 0.17, 0.23), sh); return; }' +
+'  /*x*/',
+    '  float inD = -dmin;' +
+'  float pb = (abs(uPressCard - keepIdx) < 0.5) ? uPressAmt : 0.0;' +
+'  float dPress = length(s - uPress);' +
+'  inD += pb * (4.2 + 5.0 * exp(-dPress / 150.0)) * smoothstep(0.6, 8.0, inD);' +
+    '  if (uRaw > 0.5) { gl_FragColor = vec4(paperAt(s), clamp(inD, 0.0, 1.0)); return; }',
+'  vec2 dir = s - cenS;' +
+'  vec2 nrm = dir / max(length(dir), 0.001);' +
+'  vec2 cr = s - cenS;' +
+'  vec2 sr = s;' +
+'  float tau = min(18.0, min(hw.x, hw.y) * 0.46);' +
+'  float tq = clamp(inD / max(tau, 1.0), 0.0, 1.0);' +
+'  float k = (1.0 - tq) * (1.0 - tq);' +
+'  float kk = k * (1.0 + 0.15 * exp(-inD / 4.2));' +
+'  vec2 off = -nrm * (10.0 * kk);' +
+'  vec3 chA = paperAt(sr + off + vec2(0.34, 0.15));' +
+'  vec3 chB = paperAt(sr + off);' +
+'  vec3 chC = paperAt(sr + off - vec2(0.34, 0.15));' +
+'  vec3 sharp = vec3(chA.r, chB.g, chC.b);' +
+'  vec3 blurc = (sharp * 2.0' +
+    ' + paperAt(sr + off + vec2(7.0, 0.0)) + paperAt(sr + off - vec2(7.0, 0.0))' +
+    ' + paperAt(sr + off + vec2(0.0, 7.0)) + paperAt(sr + off - vec2(0.0, 7.0))' +
+    ' + paperAt(sr + off + vec2(5.0, 5.0)) + paperAt(sr + off - vec2(5.0, 5.0))' +
+    ' + paperAt(sr + off + vec2(5.0, -5.0)) + paperAt(sr + off - vec2(5.0, -5.0))' +
+    ' + paperAt(sr + off + vec2(12.0, 0.0)) + paperAt(sr + off - vec2(12.0, 0.0))) * 0.0833;' +
+'  vec3 col = mix(blurc, sharp, 0.82);' +
+'  float lum = dot(col, vec3(0.299, 0.587, 0.114));' +
+    /* 染色玻璃：只在"必须动"的时候动，而且只做整体明暗、绝不动色相。
+       深字卡：背后比 0.80 亮才压一点；白字卡：背后比 0.28 暗才提一点。
+       增益窗口收到 ±12~22%，普通位置就是 1.0 —— 壁纸颜色原样透过来。
+       （旧版把亮度往目标值拉 + 拉得多时降饱和，结果卡里一片灰黄，已废弃） */
+'  float gtgt = mix(0.86, 0.34, kdark);' +
+'  float ggain = clamp(gtgt / max(lum, 0.03), 0.90, 1.12);' +
+'  ggain = mix(min(1.0, ggain), max(1.0, ggain), step(0.5, kdark));' +
+'  col = clamp(col * ggain, 0.0, 1.0);' +
+    /* 一层很薄的同色雾：亮卡垫 6% 白、暗卡垫 16% 黑。
+       只为把字托住，不改变色相关系，也不会把卡洗成灰。 */
+'  col = mix(col, kdark > 0.5 ? vec3(0.015, 0.02, 0.04) : vec3(1.0), kdark > 0.5 ? 0.14 : 0.04);' +
+'  float gy = clamp(1.0 - (s.y - (cenS.y - hw.y)) / max(2.0 * hw.y, 1.0), 0.0, 1.0);' +
+'  col = clamp(col * (1.0 - 0.035 * gy) + 0.004, 0.0, 1.0);' +
+    /* 卡内贴边压暗一圈：亮壁纸上玻璃才有轮廓，不然就是"字浮在图上" */
+'  col = clamp(col * (1.0 - 0.13 * exp(-inD / 18.0)), 0.0, 1.0);' +
+'  col = clamp(col * (1.0 + 0.018 * exp(-inD / 7.0)), 0.0, 1.0);' +
+    /* 边：上沿给白高光，下沿给暗边，左右各带一点 —— 厚玻璃的固定打法 */
+'  float rimT = smoothstep(2.2, 0.0, inD);' +
+'  float upA = clamp(-nrm.y, 0.0, 1.0);' +
+'  float dnA = clamp(nrm.y, 0.0, 1.0);' +
+'  col = mix(col, vec3(0.97, 0.98, 1.0), rimT * (0.26 + 0.42 * upA));' +
+'  col = mix(col, vec3(0.06, 0.09, 0.16), rimT * (0.10 + 0.24 * dnA));' +
+'  float pa = uPressAmt * exp(-dPress / 130.0);' +
+'  col = clamp(col * (1.0 + pa * 0.14) + pa * 0.05, 0.0, 1.0);',
+    '  gl_FragColor = vec4(clamp(col, 0.0, 1.0), smoothstep(-0.4, 1.6, inD));',
+    '}'
+  ].join('\n');
+
+  function shader(type, src) {
+    var s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) return null;
+    return s;
+  }
+  var vs = shader(gl.VERTEX_SHADER, VS);
+  var fs = shader(gl.FRAGMENT_SHADER, FS);
+  if (!vs || !fs) { __glsay('shader-fail vs=' + !!vs + ' fs=' + !!fs); return; }
+  var prog = gl.createProgram();
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { __glsay('link-fail ' + gl.getProgramInfoLog(prog)); return; }
+  gl.useProgram(prog);
+
+  var buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+    -1, -1, 1, -1, -1, 1,
+    -1, 1, 1, -1, 1, 1
+  ]), gl.STATIC_DRAW);
+  var aPos = gl.getAttribLocation(prog, 'aPos');
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+  var U = {};
+  ['uRes', 'uCover', 'uScroll', 'uPress', 'uPressAmt', 'uPressCard', 'uTex', 'uRaw', 'uMouse', 'uMouseOn', 'uDpr'].forEach(function (n) {
+    U[n] = gl.getUniformLocation(prog, n);
+  });
+  for (var c = 0; c < MAXC; c++) {
+    U['uC' + c] = gl.getUniformLocation(prog, 'uC' + c);
+    U['uR' + c] = gl.getUniformLocation(prog, 'uR' + c);
+    gl.uniform4f(U['uC' + c], 0, 0, 0, 0);
+  }
+
+  var tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+
+  /* 着色器每帧要为每个像素跑 15 个卡片的距离判定 + 十几层纹理采样，
+     分辨率越高越吃 GPU。玻璃层本身是柔和的模糊/折射，不需要飞到视网膜级：
+     1.0~1.5 倍像素比肉眼几乎无差别，填充率却能省一半以上。 */
+  var DPR = (function () {
+    var d = window.devicePixelRatio || 1;
+    var hc = navigator.hardwareConcurrency || 4;
+    var cap = hc <= 4 ? 1.25 : (hc <= 6 ? 1.4 : 1.5);
+    return Math.max(1, Math.min(d, cap));
+  })();
+  var W = 1, H = 1;
+  var cover = [0, 0, 1, 1];
+  var ready = false, cards = [], scrolled = 0, srcCv = null;
+  var FINE = false;
+  try { FINE = window.matchMedia('(pointer: fine)').matches; } catch (e) { FINE = false; }
+
+  /* 每次测量都按当前 DOM 与滚动位置重新收集：列表刷新、滚动进出都能覆盖 */
+  function collect() {
+    var st = wrap ? wrap.scrollTop : 0;
+    var all = document.querySelectorAll(SEL);
+    var out = [];
+    for (var i = 0; i < all.length && out.length < MAXC; i++) {
+      var el = all[i];
+      var r = el.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) continue;
+      var yTop = r.top + st;
+      if (yTop + r.height < st - 140 || yTop > st + H + 140) continue;
+      /* getComputedStyle 会强制一次完整样式解析，滚动时每 120ms 跑一次就是抖。
+         圆角在 resize 前不会变，读到就记住。 */
+      var rad = el.__lgR;
+      if (rad === undefined) {
+        rad = parseFloat(window.getComputedStyle(el).borderTopLeftRadius) || 18;
+        el.__lgR = rad;
+      }
+      out.push({ el: el, x: r.left, y: yTop, w: r.width, h: r.height, r: rad });
+    }
+    /* 按纵坐标排序再截断：文档顺序会把左栏的控件全排在前、右栏短信卡全排在后，
+       一旦超过 MAXC，被截掉的永远是右边那些卡 → 右栏没有折射，看起来像模糊。
+       改成同一高度带上的卡（左、右）一起入选，超限时左右同时少几张。 */
+    out.sort(function (a, b) { return a.y - b.y; });
+    return out;
+  }
+
+  function resize() {
+    W = Math.max(1, window.innerWidth);
+    H = Math.max(1, window.innerHeight);
+    var cw = Math.round(W * DPR), ch = Math.round(H * DPR);
+    if (cw > 4096) { cw = 4096; ch = Math.round(H * 4096 / W); }
+    cv.width = cw;
+    cv.height = ch;
+    cv.style.width = W + 'px';
+    cv.style.height = H + 'px';
+    gl.viewport(0, 0, cv.width, cv.height);
+    gl.uniform2f(U.uRes, W, H);
+    /* 尺寸/断点变了，缓存的圆角全部作废 */
+    var all = document.querySelectorAll(SEL);
+    for (var i = 0; i < all.length; i++) all[i].__lgR = undefined;
+    measure();
+  }
+
+  function measure() {
+    cards = collect();
+    applyLum();
+  }
+
+  /* 亮度感知：直接从上传给着色器的那张纹理取像素（与屏幕所见同一张图、同一套 cover 映射），
+     逐卡统计亮度后切 on-light / on-dark */
+  var texData = null, texW = 0, texH = 0;
+  function buildLum() {
+    if (!srcCv) return;
+    try {
+      var c = srcCv.getContext('2d', { willReadFrequently: true });
+      texW = srcCv.width; texH = srcCv.height;
+      texData = c.getImageData(0, 0, texW, texH);
+    } catch (e) { texData = null; }
+  }
+  function lumAtPx(px, py) {
+    if (!texData) return 0.55;
+    var x = Math.max(0, Math.min(texW - 1, Math.round(px)));
+    var y = Math.max(0, Math.min(texH - 1, Math.round(py)));
+    var i = (y * texW + x) * 4, d = texData.data;
+    return (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+  }
+  function applyLum() {
+    var st = wrap ? wrap.scrollTop : 0;
+    var sx = Math.max(cover[2], 1), sy = Math.max(cover[3], 1);
+    var ox = cover[0], oy = cover[1];
+    var kx = texW / sx, ky = texH / sy;
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i], el = c.el;
+      if (!el) continue;
+      var vals = [], gx, gy, nx = 7, ny = 7, ins = 12;
+      var iw2 = Math.max(c.w - ins * 2, 2), ih2 = Math.max(c.h - ins * 2, 2);
+      for (gx = 0; gx < nx; gx++) {
+        for (gy = 0; gy < ny; gy++) {
+          var vx = c.x + ins + iw2 * (gx + 0.5) / nx;
+          var vy = c.y - st + ins + ih2 * (gy + 0.5) / ny;
+          vals.push(lumAtPx((vx - ox) * kx, (vy - oy) * ky));
+        }
+      }
+      vals.sort(function (a, b) { return a - b; });
+      var mean = 0;
+      for (var k = 0; k < vals.length; k++) mean += vals[k];
+      mean /= vals.length;
+      var med = vals[Math.floor(vals.length * 0.5)];
+      var p90 = vals[Math.floor(vals.length * 0.90)];
+      /* 近似玻璃自身的提亮（白雾 + 顶部微亮），再加一点余量 */
+      var shownMed = med * 0.94 + 0.06 + 0.015;
+      /* 只看中位数：p90 容易被高光/天空这种局部亮块拉高，
+         结果整卡明明偏暗还是判成亮卡、深字糊在图上。 */
+      var dark = shownMed < 0.52;
+      el.classList.toggle('on-dark', dark);
+      el.classList.toggle('on-light', !dark);
+      c.dark = dark; /* 着色器按它决定这块玻璃是提亮还是压暗 */
+      el.setAttribute('data-lum', med.toFixed(2));
+      el.setAttribute('data-p90', p90.toFixed(2));
+    }
+  }
+
+  function computeCover() {
+    var iw = TEXW, ih = TEXH;
+    if (!iw || !ih) return false;
+    var scale = Math.max(W / iw, H / ih);
+    var sx = iw * scale, sy = ih * scale;
+    cover = [(W - sx) / 2, (H - sy) / 2, sx, sy];
+    gl.uniform4f(U.uCover, cover[0], cover[1], cover[2], cover[3]);
+    return true;
+  }
+
+  var RAW = location.search.indexOf('raw=1') >= 0 ? 1.0 : 0.0;
+  var mcx = -9999, mcy = -9999, mouseOn = false;
+
+  function draw() {
+    gl.uniform1f(U.uScroll, wrap ? wrap.scrollTop : 0);
+    gl.uniform1f(U.uRaw, RAW);
+    gl.uniform2f(U.uMouse, mcx * (W / Math.max(window.innerWidth, 1)), mcy * (H / Math.max(window.innerHeight, 1)));
+    gl.uniform1f(U.uMouseOn, mouseOn ? 1.0 : 0.0);
+    gl.uniform1f(U.uDpr, W / Math.max(window.innerWidth, 1));
+    for (var i = 0; i < MAXC; i++) {
+      var c2 = cards[i];
+      if (c2) {
+        gl.uniform4f(U['uC' + i], c2.x, c2.y, c2.w, c2.h);
+        gl.uniform1f(U['uR' + i], (c2.dark ? -1 : 1) * c2.r);
+      } else {
+        gl.uniform4f(U['uC' + i], 0, 0, 0, 0);
+        gl.uniform1f(U['uR' + i], 0);
+      }
+    }
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+
+  var raf = 0, lastDraw = 0, minGap = 0;
+  /* minGap：这一帧允许的最小间隔（毫秒）。滚动/鼠标移动时传 20，封顶 50fps：
+     既不会在 120Hz 屏上白画两倍帧，也不会像锁 30fps 那样让玻璃高光明显落后手指。 */
+  function schedule(minGapMs) {
+    if (minGapMs && minGapMs > minGap) minGap = minGapMs;
+    if (raf) return;
+    raf = requestAnimationFrame(function () {
+      var now = performance.now();
+      if (minGap && now - lastDraw < minGap) {
+        raf = 0;
+        schedule(0);
+        return;
+      }
+      raf = 0;
+      minGap = 0;
+      lastDraw = now;
+      draw();
+    });
+  }
+
+  
+  /*dbg*/
+  if (location.search.indexOf("dbg=1") >= 0) {
+    setTimeout(function () {
+      var one = document.querySelector(".sect");
+      var k = document.querySelector(".kpi>div");
+      var cs = one ? getComputedStyle(one) : null;
+      var ck = k ? getComputedStyle(k) : null;
+      var D = ({
+        body: document.body.className,
+        cw: cv.width, ch: cv.height, dw: cv.clientWidth, dh: cv.clientHeight,
+        nw: paper.naturalWidth, nh: paper.naturalHeight,
+        cover: (typeof cover !== "undefined" ? cover : null),
+        cards: (typeof cards !== "undefined" ? cards : null),
+        sectBg: cs && cs.backgroundImage, sectBf: cs && (cs.backdropFilter || cs.webkitBackdropFilter),
+        kBg: ck && ck.backgroundImage, kBf: ck && (ck.backdropFilter || ck.webkitBackdropFilter),
+        scrollH: wrap ? wrap.scrollHeight : 0, scrollT: wrap ? wrap.scrollTop : 0
+      });
+      var s2 = JSON.stringify(D).replace(/,(?=")/g, ",\n");
+      var dv = document.createElement("div");
+      dv.style.cssText = "position:fixed;left:0;top:0;right:0;z-index:9999;background:#fff;color:#000;font:11px/1.35 monospace;padding:6px;white-space:pre-wrap;word-break:break-all";
+      dv.textContent = s2;
+      document.body.appendChild(dv);
+      document.title = "dbg";
+    }, 3000);
+  }
+
+function upload() {
+    try {
+      var tw = 1024, th = Math.max(64, Math.round(1024 * window.innerHeight / window.innerWidth));
+      var tc = document.createElement('canvas');
+      tc.width = tw; tc.height = th;
+      var cx = tc.getContext('2d');
+      var iw = paper.naturalWidth, ih = paper.naturalHeight;
+      var sc = Math.max(tw / iw, th / ih);
+      var dw = iw * sc, dh = ih * sc;
+      cx.drawImage(paper, (tw - dw) / 2, (th - dh) / 2, dw, dh);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc);
+      srcCv = tc;
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      
+    } catch (e) { __glsay('tex-fail ' + e.message); return false; }
+    resize();
+    if (!computeCover()) return false;
+    buildLum();
+    measure();
+    draw();
+    document.body.classList.add('gl-on');
+    /* 纹理 + 亮度都已就绪，撤掉"干玻璃"过渡态，交给 on-light/on-dark */
+    document.documentElement.classList.remove('bg-wait');
+    __glsay('ok cv=' + cv.width + 'x' + cv.height + ' W=' + W + ' H=' + H + ' dpr=' + DPR + ' innerW=' + window.innerWidth + ' cover=' + cover.join(',') + ' c0=' + (cards[0] ? [cards[0].x, cards[0].y, cards[0].w, cards[0].h].join(',') : '-') + ' c9=' + (cards[9] ? [cards[9].x, cards[9].y, cards[9].w, cards[9].h].join(',') : '-'));
+    ready = true;
+    return true;
+  }
+
+  function boot() {
+    /* 一进页面就先切到"液态玻璃"这一套材质（不再等背景下载完）：
+       否则壁纸没到位的那一两秒里，卡片还是旧样式的大块白色渐变，
+       观感就是"上面糊了一层白"。bg-wait 表示画布还没拿到像素，
+       这段时间用干玻璃（白釉 + 深字），背景一到立刻换成折射玻璃。 */
+    document.body.classList.add('gl-on');
+    document.documentElement.classList.add('bg-wait');
+    if (paper.complete && paper.naturalWidth > 0) {
+      upload();
+    } else {
+      paper.addEventListener('load', function () {
+        if (!upload()) { /* 保持 CSS 玻璃 */ }
+      });
+      paper.addEventListener('error', function () {
+        paper.src = '/bg?r=' + Date.now();
+      });
+    }
+  }
+
+  window.addEventListener('resize', function () {
+    if (!ready) return;
+    resize();
+    computeCover();
+    measure();
+    schedule();
+  }, { passive: true });
+
+  window.addEventListener('orientationchange', function () {
+    setTimeout(function () { if (ready) { resize(); computeCover(); measure(); schedule(); } }, 260);
+  });
+
+  if (wrap) {
+    /* 滚动时卡片的"内容坐标"（r.top + scrollTop）不变，但"哪 15 张卡在视口里"会变，
+       所以还是要重测 —— 只是把节奏从 120ms 放到 150ms，并且圆角走缓存，
+       去掉了 getComputedStyle 这个每次都要强制样式重算的大头。 */
+    var slowHits = 0, lastScrollTs = 0, scrollIdle = 0, lastM = 0;
+    wrap.addEventListener('scroll', function () {
+      if (!ready) return;
+      var now = performance.now();
+      /* 滚动中如果帧间隔持续超过 46ms（低于 22fps），说明这台机器扛不住当前分辨率，
+         就把玻璃画布分辨率降一档，最低 0.85 倍。 */
+      if (lastScrollTs && now - lastScrollTs > 46) slowHits++;
+      lastScrollTs = now;
+      if (slowHits >= 10 && DPR > 0.86) {
+        DPR = Math.max(0.85, DPR - 0.2);
+        slowHits = 0;
+        resize();
+        schedule();
+        return;
+      }
+      if (now - lastM > 150) { lastM = now; measure(); }
+      schedule(20);
+      if (scrollIdle) clearTimeout(scrollIdle);
+      scrollIdle = setTimeout(function () {
+        slowHits = 0; lastScrollTs = 0;
+        if (ready) { measure(); schedule(); }
+      }, 380);
+    }, { passive: true });
+  }
+
+  /* 列表内容重绘（例如短信列表刷新）后重新测量卡片 */
+  var listEl = document.getElementById('list');
+  if (listEl && window.MutationObserver) {
+    var mo = new MutationObserver(function () {
+      if (!ready) return;
+      measure();
+      schedule();
+    });
+    mo.observe(listEl, { childList: true });
+  }
+
+  var pressT = 0, pressPos = [0, 0], pressAmt = 0, pressRaf = 0, pressCard = -1;
+  function pushPress() {
+    if (!ready) return;
+    gl.uniform1f(U.uPressAmt, pressAmt);
+    gl.uniform1f(U.uPressCard, pressCard);
+    gl.uniform2f(U.uPress, pressPos[0], pressPos[1]);
+    draw();
+  }
+  function pressTick() {
+    pressRaf = 0;
+    var tm = (performance.now() - pressT) / 1000;
+    pressAmt = tm > 0.9 ? 0 : Math.pow(2, -tm * 3.4) * Math.cos(tm * 9.0);
+    pushPress();
+    if (Math.abs(pressAmt) > 0.004) pressRaf = requestAnimationFrame(pressTick);
+    else { pressAmt = 0; pushPress(); }
+  }
+
+  /* 按压效果已取消：屏幕按下不再给玻璃做局部压陷与回弹，
+     玻璃保持静态透镜；指针事件仍然正常冒泡，按钮点击不受影响。 */
+  document.addEventListener('pointerdown', function (e) {
+    return;
+  }, { passive: true });
+
+  function releasePress() {
+    if (!FINE && pressAmt) { pressAmt = 0; pushPress(); }
+  }
+  document.addEventListener('pointerup', releasePress, { passive: true });
+  document.addEventListener('pointercancel', releasePress, { passive: true });
+
+  /* 鼠标位置扭曲：已按需求整体关闭。指针不再驱动折射位移，
+     玻璃保持静态透镜（uMouseOn 恒为 0，warpPx 直接返回原坐标）。 */
+  mcx = -9999; mcy = -9999; mouseOn = false;
+
+  // 页面内容变化（例如刷新后的行数）后重新测量
+  window.addEventListener('load', function () {
+    if (!ready) return;
+    setTimeout(function () { measure(); schedule(); }, 60);
+  });
+
+  boot();
+})();
+</script>
+<script>/* ============================================================================
+   glass2.js —— 交互层：凝胶按压、从触发点长出来的菜单、降低透明度开关
+   只做三件事，不碰业务逻辑（复制、拉短信、电脑操作仍由原脚本处理）。
+   ========================================================================== */
+(function () {
+  var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var html = document.documentElement;
+  /* 没有"标准 / 高可读"开关了。高可读只作为无按钮的兜底：
+     ① 系统要求更高对比度时自动进入；② 地址栏 ?solid=1 临时强制（截图/演示用）。 */
+  var forced = /[?&]solid=([01])/.exec(location.search);
+  var preferContrast = window.matchMedia && matchMedia('(prefers-contrast: more)').matches;
+  if (forced ? forced[1] === '1' : !!preferContrast) html.classList.add('g-solid');
+
+  /* ---------------- 2. 凝胶按压：按落点决定压缩方向 ---------------- */
+  /* 手指压在卡片中间 → 整体缩；压在边上 → 那一侧被压进去，另一侧几乎不动。
+     这比统一 scale(.97) 更像软材料，也是"流动形变"最省 GPU 的实现。 */
+  var PRESS_SEL = '.act,.pact,.copy,.sms';
+  var active = null;
+
+  function onDown(e) {
+    if (e.button !== undefined && e.button !== 0) return;
+    var el = e.target.closest ? e.target.closest(PRESS_SEL) : null;
+    if (!el || el.disabled) return;
+    active = el;
+    if (!RM) {
+      var r = el.getBoundingClientRect();
+      var dx = Math.min(1, Math.abs((e.clientX - r.left) / r.width * 2 - 1));
+      var dy = Math.min(1, Math.abs((e.clientY - r.top) / r.height * 2 - 1));
+      // 离中心越远 → 该轴上压缩越明显（1-abs 的反向映射）
+      var sx = 1 - 0.030 * (1 - dx * 0.55);
+      var sy = 1 - 0.034 * (1 - dy * 0.55);
+      el.style.setProperty('--sx', sx.toFixed(4));
+      el.style.setProperty('--sy', sy.toFixed(4));
+    } else {
+      el.style.setProperty('--sx', '.985');
+      el.style.setProperty('--sy', '.985');
+    }
+    el.classList.add('is-down');
+  }
+
+  function onUp() {
+    if (!active) return;
+    var el = active; active = null;
+    el.classList.remove('is-down');            /* 松手交给 --g-spring 回弹，带轻微过冲 */
+    setTimeout(function () {
+      el.style.removeProperty('--sx');
+      el.style.removeProperty('--sy');
+    }, 520);
+  }
+  document.addEventListener('pointerdown', onDown, { passive: true });
+  document.addEventListener('pointerup', onUp, { passive: true });
+  document.addEventListener('pointercancel', onUp, { passive: true });
+
+  /* ---------------- 2.5 导航：不钉在页面上，跟着内容滚走 ----------------
+     导航就是 .wrap 里的第一张玻璃卡：位置、宽度、圆角都和下面的卡片一致，
+     滑动时和其它卡片一起滚出视口（不再 fixed / sticky，也没有"滚动变胶囊"那一套）。 */
+  var hd = document.querySelector('.hd');
+  var wrapEl = document.querySelector('.wrap');
+  var scroller = wrapEl || document.scrollingElement;
+
+  /* 调试/演示：?scroll=N 直接落到第 N 像素 */
+  var sc = /[?&]scroll=(\d+)/.exec(location.search);
+  if (sc && scroller) {
+    setTimeout(function () { scroller.scrollTop = +sc[1]; }, 1200);
+  }
+
+  /* ---------------- 2.6 布局体检（?dbg=1）：只用于调试，平时不出现 ------------- */
+  if (location.search.indexOf('dbg=1') >= 0) {
+    setTimeout(function () {
+      var w = document.querySelector('.wrap'), s = document.querySelector('.sms');
+      var hr = hd ? hd.getBoundingClientRect() : null;
+      var m = ['vw=' + document.documentElement.clientWidth,
+               'iw=' + window.innerWidth,
+               'dpr=' + (window.devicePixelRatio || 1),
+               'wrap=' + (w ? Math.round(w.getBoundingClientRect().width) : '-'),
+               'smsL=' + (s ? Math.round(s.getBoundingClientRect().left) : '-'),
+               'smsR=' + (s ? Math.round(s.getBoundingClientRect().right) : '-'),
+               'hd=' + (hr ? Math.round(hr.left) + '..' + Math.round(hr.right) + '@' + Math.round(hr.top) : '-'),
+               'hdLum=' + (hd ? (hd.getAttribute('data-lum') || 'none') : '-'),
+               'hdH=' + (hd ? Math.round(hr.height) : '-'),
+               'padT=' + (w ? getComputedStyle(w).paddingTop : '-')].join('  ');
+      var d = document.createElement('div');
+      d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#000;color:#0f0;font:12px/1.4 monospace;padding:6px;white-space:pre-wrap';
+      d.textContent = m;
+      document.body.appendChild(d);
+    }, 1200);
+  }
+
+  /* ---------------- 4. 列表刷新后催一次重绘 ----------------
+     glass.js 只在 resize / 滚动时重新测量卡片；短信是异步灌进 #list 的，
+     新卡若不等下一次滚动就不会被画布认领（表现是"这张卡没玻璃"）。
+     这里在列表 DOM 变动后轻轻推一下，派发一次 resize 让它重测重绘。 */
+  var listEl = document.getElementById('list');
+  if (listEl && window.MutationObserver) {
+    var nudge = 0;
+    new MutationObserver(function () {
+      clearTimeout(nudge);
+      nudge = setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 260);
+    }).observe(listEl, { childList: true });
+  }
+
+  /* ---------------- 3. 从触发点长出来的操作菜单 ---------------- */
+  var pccard = document.getElementById('pccard');
+  var pcrow = document.getElementById('pcrow');
+  if (pccard && pcrow && !document.getElementById('gsheet')) {
+    var sheet = document.createElement('div');
+    sheet.className = 'gsheet';
+    sheet.id = 'gsheet';
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-modal', 'true');
+    sheet.setAttribute('aria-label', '电脑操作');
+    sheet.innerHTML =
+      '<div class="gsheet-in" role="document" tabindex="-1">' +
+        '<button class="gclose" type="button" aria-label="关闭">✕</button>' +
+        '<h3>电脑操作</h3>' +
+        '<p class="gsub">关机、重启这类不可撤销的动作需要点两次确认。</p>' +
+        '<div id="gsheetSlot"></div>' +
+      '</div>';
+
+    var trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'act gtrigger';
+    trigger.textContent = '电脑操作…';
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.setAttribute('aria-controls', 'gsheet');
+
+    pccard.insertBefore(sheet, pccard.firstChild);
+    pccard.insertBefore(trigger, pcrow);
+    document.getElementById('gsheetSlot').appendChild(pcrow);   /* 移动节点，不清空，事件监听仍在 */
+
+    var panel = sheet.querySelector('.gsheet-in');
+    var lastFocus = null;
+
+    function open(ev) {
+      var r = (ev && ev.currentTarget ? ev.currentTarget : trigger).getBoundingClientRect();
+      // 圆心 = 触发按钮中心，菜单像被从按钮里"吹"出来
+      panel.style.setProperty('--ox', (r.left + r.width / 2) + 'px');
+      panel.style.setProperty('--oy', (r.top + r.height / 2) + 'px');
+      sheet.classList.add('open');
+      trigger.setAttribute('aria-expanded', 'true');
+      lastFocus = document.activeElement;
+      /* 焦点落到面板本身，不落到按钮上——避免一打开就有一个黑框 */
+      setTimeout(function () { panel.focus({ preventScroll: true }); }, 60);
+    }
+    function close() {
+      sheet.classList.remove('open');
+      trigger.setAttribute('aria-expanded', 'false');
+      if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+    }
+    trigger.addEventListener('click', open);
+    sheet.querySelector('.gclose').addEventListener('click', close);
+    sheet.addEventListener('click', function (e) { if (e.target === sheet) close(); });
+    document.addEventListener('keydown', function (e) {
+      if (!sheet.classList.contains('open')) return;
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (e.key === 'Tab') {
+        var f = pcrow.querySelectorAll('button');
+        if (!f.length) return;
+        var first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
+    // 点到某个动作就收起菜单（动作本身照常执行）
+    pcrow.addEventListener('click', function (e) {
+      if (e.target.closest('.pact')) setTimeout(close, 140);
+    });
+    // #sheet 直接展开：方便截图和演示，不影响正常使用
+    if (location.hash === '#sheet') setTimeout(open, 500);
+  }
+})();
+</script>
+
+<style>
+/* ===== 顶部登录面板：只在页面顶部出现，不铺满、不模糊整页 ===== */
+#loginbar{position:fixed;left:0;right:0;top:0;z-index:900;display:flex;justify-content:center;
+ padding:0 10px;pointer-events:none;
+ transform:translateY(-135%);transition:transform .42s cubic-bezier(.2,.8,.3,1);
+ will-change:transform}
+#loginbar.show{transform:translateY(0)}
+
+/* ===== 登录框：液态玻璃材质 =====
+   与 /sms 的卡片同一套语言：高饱和折射底 + 顶部釉光 + 边缘色散高光 + 内描边。 */
+.dlg,.dlg.on-dark,.dlg.on-light{pointer-events:auto;position:relative;isolation:isolate;overflow:hidden;
+ width:min(440px,100%);margin:10px 0 0;padding:14px 16px 13px;border-radius:20px;
+ background:linear-gradient(152deg,rgba(255,255,255,.22),rgba(255,255,255,.05) 46%,rgba(255,255,255,.16))!important;
+ border:1px solid rgba(255,255,255,.58)!important;
+ box-shadow:0 24px 56px rgba(8,16,30,.32),
+            inset 0 1px 0 rgba(255,255,255,.95),
+            inset 0 -1px 0 rgba(255,255,255,.34)!important;
+ -webkit-backdrop-filter:blur(20px) saturate(230%) contrast(1.06) brightness(1.02);
+ backdrop-filter:blur(20px) saturate(230%) contrast(1.06) brightness(1.02)}
+/* 顶部釉光（左上斜向高光） */
+.dlg::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+ background:radial-gradient(125% 86% at 14% -26%,rgba(255,255,255,.62),rgba(255,255,255,0) 58%)}
+/* 边缘色散：极淡的粉/蓝/黄，模拟玻璃对不同波长折射率不同 */
+.dlg::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+ background:linear-gradient(118deg,rgba(255,140,205,.18),rgba(120,200,255,.16) 48%,rgba(255,238,150,.18));
+ mix-blend-mode:screen;opacity:.9}
+/* WebGL 没跑起来时的兜底：偏实底白，保证可读 */
+body:not(.gl-on) .dlg{background:linear-gradient(152deg,rgba(246,250,255,.96),rgba(236,243,252,.90))!important}
+/* WebGL 玻璃已接管整页时，登录框与其它卡片共用同一张背景图：
+   去掉粉/蓝/黄的彩边色散和厚白雾（那会让框内看起来像"另一张图"），
+   只留中性薄雾 + 背景折射，框内框外看到的是同一张壁纸，只是被玻璃糊开 */
+body.gl-on .dlg,body.gl-on .dlg.on-dark,body.gl-on .dlg.on-light{
+ background:linear-gradient(152deg,rgba(255,255,255,.38),rgba(255,255,255,.19) 48%,rgba(255,255,255,.28))!important;
+ border-color:rgba(255,255,255,.55)!important;
+ box-shadow:0 18px 44px rgba(8,16,30,.26),
+            inset 0 1px 0 rgba(255,255,255,.92),
+            inset 0 -1px 0 rgba(255,255,255,.30)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(190%) brightness(1.02);
+ backdrop-filter:blur(18px) saturate(190%) brightness(1.02)}
+body.gl-on .dlg::before{background:radial-gradient(125% 86% at 14% -26%,rgba(255,255,255,.46),rgba(255,255,255,0) 60%)}
+body.gl-on .dlg::after{opacity:0;background:none!important}
+
+.dlg h2{margin:0 0 10px;font-size:15.5px;font-weight:700;letter-spacing:.3px;color:#0b1728!important}
+.dlg h2 .hint{margin-left:8px;font-size:11.5px;font-weight:400;color:#4d6076;letter-spacing:0}
+.dlg .xbtn{position:absolute;top:7px;right:9px;border:0;background:none;cursor:pointer;
+ font-size:20px;line-height:1;padding:2px 6px;border-radius:7px;color:#3f5169}
+.dlg .xbtn:hover{background:rgba(255,255,255,.45)}
+
+.dlg .fld-row{display:flex;gap:8px;flex-wrap:wrap}
+.dlg .fld-row input{flex:1 1 140px;min-width:0}
+.dlg input{padding:10px 12px;font-size:14px;font-family:inherit;border-radius:11px;outline:none;
+ color:#0b1728!important;background:rgba(255,255,255,.92)!important;
+ border:1px solid rgba(255,255,255,.85);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 2px 8px rgba(10,18,35,.06);
+ transition:border-color .2s,box-shadow .2s,background .2s}
+.dlg input:focus{border-color:rgba(70,120,200,.8);background:#fff!important;
+ box-shadow:0 0 0 3px rgba(70,120,200,.18),inset 0 1px 0 rgba(255,255,255,.95)}
+
+.dlg #go{width:100%;margin-top:9px;padding:10px;font:inherit;font-size:14.5px;font-weight:600;
+ cursor:pointer;border-radius:11px;color:#12233f!important;
+ background:linear-gradient(160deg,rgba(255,255,255,.96),rgba(240,246,255,.86))!important;
+ border:1px solid rgba(255,255,255,.9);
+ box-shadow:0 8px 20px rgba(12,22,45,.14),inset 0 1px 0 rgba(255,255,255,.98);
+ transition:opacity .2s}
+.dlg #go:disabled{opacity:.5;cursor:not-allowed}
+
+.dlg #msg{min-height:15px;font-size:12px;line-height:1.4;margin:6px 0 0;color:#43526a}
+.dlg #msg.err{color:#a82424!important}
+.dlg #msg.ok{color:#0f7040!important}
+.dlg .regtip{margin:8px 0 0;font-size:11px;line-height:1.5;letter-spacing:.2px;text-align:center;color:#5a6a80}
+
+/* “更多”入口属于站点首页，此页不再出现 */
+
+/* 背景偏暗时（glass.js 采样后加的 on-dark）文字转白，与 /sms 卡片一致 */
+.dlg.on-dark h2,.dlg.on-dark h2 .hint,.dlg.on-dark .xbtn,.dlg.on-dark #msg{color:#f2f8ff!important}
+.dlg.on-dark #msg.err{color:#ff9d9d!important}
+.dlg.on-dark #msg.ok{color:#9cf0bd!important}
+.dlg.on-dark .regtip{color:rgba(242,248,255,.62)!important}
+@media (max-width:420px){ .dlg{padding:12px 14px 12px;border-radius:17px} }
+</style>
+
+<div id="loginbar">
+  <div class="dlg" id="dlg">
+    <button class="xbtn" id="xbtn" type="button" aria-label="收起" title="收起">×</button>
+    <h2>请先登录<span class="hint">5 秒后自动收起</span></h2>
+    <div class="fld-row">
+      <input id="u" type="text" autocomplete="username" autocorrect="off"
+             autocapitalize="off" spellcheck="false" placeholder="用户名">
+      <input id="p" type="password" autocomplete="current-password" placeholder="密码">
+    </div>
+    <button id="go" type="button">登 录</button>
+    <div id="msg"></div>
+    <p class="regtip">当前注册功能未完善，如需体验，请联系开发者</p>
+  </div>
+</div>
+
+
+<script>
+(function(){
+  var bar=document.getElementById('loginbar'), dlg=document.getElementById('dlg');
+  var msg=document.getElementById('msg'), u=document.getElementById('u'), p=document.getElementById('p');
+  var go=document.getElementById('go'), xbtn=document.getElementById('xbtn');
+  var hideTimer=null, bootWait=null, started=false, hover=false;
+
+  function isTyping(){ return !!(document.activeElement && bar.contains(document.activeElement)); }
+  /* 面板是 fixed 定位、凭空出现，glass.js 的采样队列不会自动带上它；
+     滑入/收起动画结束后踢一次重算，让液态玻璃的折射与黑白采样跟上。 */
+  function pokeGlass(){
+    setTimeout(function(){
+      try{ window.dispatchEvent(new Event('resize')); }catch(e){}
+    }, 480);
+  }
+  function scheduleHide(){
+    clearTimeout(hideTimer);
+    hideTimer=setTimeout(function(){
+      if(hover || isTyping()) return;     /* 鼠标停在面板上或正在输入，就不收 */
+      bar.classList.remove('show');
+      pokeGlass();
+    }, 5000);
+  }
+  function showPanel(){
+    bar.classList.add('show');
+    scheduleHide();
+    pokeGlass();
+  }
+  function hidePanel(){ clearTimeout(hideTimer); bar.classList.remove('show'); pokeGlass(); }
+
+  function afterBoot(fn){
+    if(!document.getElementById('boot')){ fn(); return; }
+    bootWait=setInterval(function(){
+      if(!document.getElementById('boot')){ clearInterval(bootWait); fn(); }
+    },120);
+  }
+
+  afterBoot(function(){
+    if(started) return; started=true;
+    if(location.search.indexOf('noopen=1')>=0) return;   /* 只看页面 UI 时用 */
+    if(TOKEN) return;                                     /* 已登录就不再弹 */
+    showPanel();
+  });
+
+  /* 接口回 forbidden / pin required：说明登录态其实不顶用（比如只剩访问密码 cookie）。
+     把 token 清掉并把登录框拉回来，避免「看着已登录、数据全空、点哪都不弹」 */
+  window.__smsNeedLogin=function(){
+    if(TOKEN===""){ if(!bar.classList.contains('show')) showPanel(); return; }
+    TOKEN=""; PCTOKEN="";
+    setDemoTag(true);
+    try{ stopTimers(); }catch(e){}
+    showPanel();
+  };
+
+  /* 点页面任意处 → 顶部再次弹出（点在面板内、或已登录时不弹） */
+  document.addEventListener('click',function(e){
+    if(bar.contains(e.target)) return;
+    if(TOKEN) return;
+    showPanel();
+  });
+
+  dlg.addEventListener('mouseenter',function(){ hover=true; clearTimeout(hideTimer); });
+  dlg.addEventListener('mouseleave',function(){ hover=false; if(!isTyping()) scheduleHide(); });
+  [u,p,go].forEach(function(el){
+    el.addEventListener('focus',function(){ clearTimeout(hideTimer); });
+    el.addEventListener('blur',function(){
+      setTimeout(function(){ if(!isTyping() && !hover) scheduleHide(); },120);
+    });
+  });
+
+  xbtn.addEventListener('click',function(e){ e.stopPropagation(); hidePanel(); });
+
+  function setMsg(t,k){ msg.textContent=t||''; msg.className=k||''; }
+
+  /* 未登录时标题后面标注（示例），登录成功后去掉 */
+  var HD_BASE='手机验证码监控台';
+  function setDemoTag(on){
+    var h=document.querySelector('.hdmain h1');
+    if(h) h.textContent = on ? (HD_BASE+'（示例）') : HD_BASE;
+  }
+  setDemoTag(!TOKEN);
+
+  /* 已有 HttpOnly 会话（刚登录过或上次登录留下的）就直接进正题，不再弹登录框 */
+  fetch('/api/session').then(function(r){return r.json();}).then(function(s){
+    if(!s || !s.ok || !s.token) return;
+    TOKEN=s.token;
+    if(s.pc_token) PCTOKEN=s.pc_token;
+    setDemoTag(false);
+    try{ stopTimers(); lastIds=[]; lastCnt=-1; lastId=0; first=true; startTimers(); }catch(e){}
+    hidePanel();
+  }).catch(function(){});
+
+  function doLogin(){
+    var uv=u.value.trim(), pv=p.value;
+    if(!uv||!pv){ setMsg('请输入用户名和密码','err'); return; }
+    go.disabled=true; setMsg('正在登录…','');
+    fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username:uv,password:pv})})
+    .then(function(r){ return r.json().then(function(j){ return {s:r.status,j:j}; }); })
+    .then(function(res){
+      var j=res.j; go.disabled=false;
+      if(j.ok){
+        setMsg(j.message,'ok');
+        /* 服务端下发了会话：写入 token 并立刻重启轮询，登录完就是真数据在跑 */
+        if(j.token){
+          TOKEN=j.token;
+          /* 服务端下发的远控密钥：pc/act 用它，缺了就会报"远控密钥不正确" */
+          if(j.pc_token) PCTOKEN=j.pc_token;
+          setDemoTag(false);
+          try{
+            stopTimers(); lastIds=[]; lastCnt=-1; lastId=0; first=true; startTimers();
+          }catch(e){}
+        }
+        setTimeout(hidePanel,700);
+      }
+      else if(j.reason==='frozen'){ setMsg(j.message,'err'); go.disabled=true; }
+      else { setMsg(j.message,'err'); }
+    })
+    .catch(function(){ go.disabled=false; setMsg('网络错误，请重试','err'); });
+  }
+
+  go.addEventListener('click',function(e){ e.stopPropagation(); doLogin(); });
+  [u,p].forEach(function(el){
+    el.addEventListener('keydown',function(e){ if(e.key==='Enter'){ doLogin(); } });
+  });
+})();
+</script>
+
+
+<script>
+/* ================= 打包运行时：背景图由本设备自动获取 + 离线数据 ================= */
+(function(){
+  var SRC = ["https://t.alcy.cc/ycy", "https://t.alcy.cc/moez", "https://t.alcy.cc/fj", "https://www.loliapi.com/acg/"];
+  var API_BASE = "";
+
+  /* ---------- 内置样例短信（离线时用） ---------- */
+  var NOW = Math.floor(Date.now()/1000);
+  var SAMPLES = [
+    {id:526,address:"网易",code:"123456",sms_ts:NOW,
+     body:"【网易】你的验证码为：123456，一台 Windows 设备正在登录网易UU远程，如非本人操作请忽略。验证码5分钟内有效，请勿转发。"},
+    {id:525,address:"网易",code:"559183",sms_ts:NOW-86400,
+     body:"【网易】你的验证码为：559183，一台 Windows 设备正在登录网易UU远程。"},
+    {id:524,address:"106903",code:"",sms_ts:NOW-90000,
+     body:"【快递】您的包裹已到菜鸟驿站，取件码 8-2-1034。"}
+  ];
+
+  /* ---------- 数据一律走真实后端（/api/*），不再拦截 fetch ---------- */
+
+  /* ---------- 背景图：依次尝试多个图源，由本设备自动获取 ---------- */
+  var paper = document.getElementById('paper');
+  function tryNext(i){
+    if(i >= SRC.length){
+      if(paper){ paper.removeAttribute('src');
+        paper.style.background='linear-gradient(150deg,#25324a,#4a5f86 45%,#8fa6c9 100%)'; }
+      document.documentElement.classList.remove('bg-wait');
+      return;
+    }
+    var base = SRC[i];
+    var url = base + (base.indexOf('?') >= 0 ? '&' : '?') + 'r=' + Date.now() + Math.floor(Math.random()*1e6);
+    var probe = new Image(), done=false;
+    var timer = setTimeout(function(){ if(!done){done=true; tryNext(i+1);} }, 4000);
+    probe.onload = function(){
+      if(done) return; done=true; clearTimeout(timer);
+      if(probe.naturalWidth<200 || probe.naturalHeight<200){ tryNext(i+1); return; }
+      if(paper) paper.src = url;
+    };
+    probe.onerror = function(){ if(done) return; done=true; clearTimeout(timer); tryNext(i+1); };
+    probe.src = url;
+  }
+  tryNext(0);
+})();
+</script>
+
+</body></html>
